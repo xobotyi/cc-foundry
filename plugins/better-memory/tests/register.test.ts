@@ -151,7 +151,9 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	on('fs.write', ($, e) => {
 		if (!isReportSeen && e.path.startsWith(`${DATA}/reports/`) && !e.path.endsWith(`-MEMORY.md`)) {
 			isReportSeen = true;
-			for (const [path, text] of Object.entries(machine.rewrittenAtReport ?? {})) write(path, text);
+			for (const [path, text] of Object.entries(machine.rewrittenAtReport ?? {})) {
+				files.set(path, {text, mtimeMs: Date.now() + 60_000});
+			}
 		}
 		write(e.path, e.text);
 		return {value: undefined};
@@ -233,7 +235,13 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 function recordsOf(observed: Observed): {
 	entries: Record<
 		string,
-		{state: string; origin?: {session: string; round?: number}; anchors?: object[]; reads?: unknown}
+		{
+			state: string;
+			origin?: {session: string; round?: number};
+			anchors?: object[];
+			fileHashes?: Record<string, string>;
+			reads?: unknown;
+		}
 	>;
 	instructionProposals: {instruction: string; status: string}[];
 } {
@@ -1096,8 +1104,81 @@ describe('sift', () => {
 		expect(recordsOf(observed).entries['a.md']).toMatchObject({
 			state: 'promoted',
 			anchors: [{type: 'file', path: 'README.md'}],
+			fileHashes: {[`${ROOT}/README.md`]: '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881'},
 		});
 		expect(observed.files.has(`${MEMORY}/b.md`)).toBe(false);
+	});
+
+	test('records no hash of an anchored file that changed while sift ran, so the entry stays due', async ($, on) => {
+		const observed = machineOf(on, {
+			files: {[`${ROOT}/README.md`]: 'x', [`${MEMORY}/a.md`]: FACT},
+			rewrittenAtReport: {[`${ROOT}/README.md`]: 'y'},
+			siftEvents: [
+				{
+					type: 'assistant',
+					message: {content: [{type: 'tool_use', id: 'u1', name: 'Read', input: {file_path: `${ROOT}/README.md`}}]},
+				},
+				{type: 'user', message: {content: [{type: 'tool_result', tool_use_id: 'u1', content: 'x'}]}},
+				{
+					type: 'result',
+					subtype: 'success',
+					result: siftAnswerOf([
+						{file: 'a.md', action: 'promote', scope: 'project', anchors: [{file: 'README.md'}], reason: 'r'},
+					]),
+				},
+			],
+		});
+		const clock = mock.clock(on);
+		await $.session.start(INTERACTIVE);
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+		await clock.settle();
+
+		expect(recordsOf(observed).entries['a.md']).toMatchObject({state: 'promoted', fileHashes: {}});
+
+		await clock.advance(30_000);
+		await clock.settle();
+
+		expect(observed.spawns).toHaveLength(2);
+	});
+
+	test('records the hash of the text sift read when an anchored file changes while the hash is taken', async ($, on) => {
+		const observed: Observed = machineOf(on, {
+			files: {[`${ROOT}/README.md`]: 'x', [`${MEMORY}/a.md`]: FACT},
+			pausedStat: {
+				path: `${ROOT}/README.md`,
+				nth: 1,
+				onPause: async () => {
+					observed.files.set(`${ROOT}/README.md`, {text: 'y', mtimeMs: Date.now() + 60_000});
+				},
+			},
+			siftEvents: [
+				{
+					type: 'assistant',
+					message: {content: [{type: 'tool_use', id: 'u1', name: 'Read', input: {file_path: `${ROOT}/README.md`}}]},
+				},
+				{type: 'user', message: {content: [{type: 'tool_result', tool_use_id: 'u1', content: 'x'}]}},
+				{
+					type: 'result',
+					subtype: 'success',
+					result: siftAnswerOf([
+						{file: 'a.md', action: 'promote', scope: 'project', anchors: [{file: 'README.md'}], reason: 'r'},
+					]),
+				},
+			],
+		});
+		const clock = mock.clock(on);
+		await $.session.start(INTERACTIVE);
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+		await clock.settle();
+
+		expect(observed.files.get(`${ROOT}/README.md`)?.text).toBe('y');
+		expect(recordsOf(observed).entries['a.md']?.fileHashes).toEqual({
+			[`${ROOT}/README.md`]: '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881',
+		});
 	});
 
 	test('never starts in a headless run', async ($, on) => {
@@ -1163,6 +1244,69 @@ describe('sift', () => {
 
 		expect(observed.spawns).toHaveLength(1);
 		expect(observed.spawns[0]).toContain('<entry file="build.md"');
+	});
+
+	test('leaves a promoted entry alone when a touched anchor file holds the same text', async ($, on) => {
+		const records = {
+			entries: {
+				'build.md': {
+					state: 'promoted',
+					siftedAt: new Date(5_000).toISOString(),
+					anchors: [
+						{type: 'file', path: 'Makefile'},
+						{type: 'source', path: '/opt/make/README'},
+					],
+					fileHashes: {
+						[`${ROOT}/Makefile`]: '9dffa09a144a72799a6bd4975c705ab09268e69a971acd630ef2513a344c40a8',
+						'/opt/make/README': '9dffa09a144a72799a6bd4975c705ab09268e69a971acd630ef2513a344c40a8',
+					},
+				},
+			},
+		};
+		const observed = machineOf(on, {
+			files: {
+				[`${MEMORY}/build.md`]: '---\nname: build\n---\nBuild with make.\n',
+				[`${ROOT}/Makefile`]: 'build:\n',
+				'/opt/make/README': 'build:\n',
+				[`${DATA}/records.json`]: JSON.stringify(records),
+			},
+			mtimes: {[`${MEMORY}/build.md`]: 1_000, [`${ROOT}/Makefile`]: 9_000, '/opt/make/README': 9_000},
+		});
+		const clock = mock.clock(on);
+		await $.session.start(INTERACTIVE);
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+
+		expect(observed.spawns).toEqual([]);
+	});
+
+	test('judges a promoted entry again when a touched anchor file holds other text', async ($, on) => {
+		const records = {
+			entries: {
+				'build.md': {
+					state: 'promoted',
+					siftedAt: new Date(5_000).toISOString(),
+					anchors: [{type: 'file', path: 'Makefile'}],
+					fileHashes: {[`${ROOT}/Makefile`]: '9dffa09a144a72799a6bd4975c705ab09268e69a971acd630ef2513a344c40a8'},
+				},
+			},
+		};
+		const observed = machineOf(on, {
+			files: {
+				[`${MEMORY}/build.md`]: '---\nname: build\n---\nBuild with make.\n',
+				[`${ROOT}/Makefile`]: 'build:\n\tcargo build\n',
+				[`${DATA}/records.json`]: JSON.stringify(records),
+			},
+			mtimes: {[`${MEMORY}/build.md`]: 1_000, [`${ROOT}/Makefile`]: 9_000},
+		});
+		const clock = mock.clock(on);
+		await $.session.start(INTERACTIVE);
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+
+		expect(observed.spawns).toHaveLength(1);
 	});
 
 	test('does not start when no entry is due', async ($, on) => {

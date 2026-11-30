@@ -43,9 +43,9 @@ Run every command in this file from the repository root.
 - The project directory is `<config dir>/projects/<key>`, where Claude Code keeps the project's transcripts as
   `<session id>.jsonl`.
 - Plugin data sits beside the memory directory in `better-memory/`: `records.json` (each entry's state, origin anchor,
-  and evidence anchors, plus instruction proposals), `uses/`, `reports/`, and `errors.log` for headless failures.
-  `parseRecords` migrates records that hold the older `evidence` and `premise` fields, and drops the read counts records
-  once held.
+  evidence anchors, and the hash of each anchored file the mod could read, plus instruction proposals), `uses/`,
+  `reports/`, and `errors.log` for headless failures. `parseRecords` migrates records that hold the older `evidence` and
+  `premise` fields, and drops the read counts records once held.
 - `uses/<session id>.json` counts the session's uses of each entry: its reads, and its recalls apart from them. Each
   session writes only its own file, because sessions on one store rewrite `records.json` whole and would lose each
   other's counts.
@@ -102,7 +102,9 @@ Run every command in this file from the repository root.
   model answers to the user (verified on 2.1.319). The child's stream-json output gives the answer and every path it
   read.
   - Due entries: no record, a candidate, a promoted entry changed since its sift, a promoted entry with no anchor, or a
-    promoted entry whose file or source anchor no longer exists or changed after its sift.
+    promoted entry whose file or source anchor is missing, or has a newer mtime than the start of its sift and a hash
+    that differs from the one recorded at the promotion. A promotion records no hash for a file `$.fs.read` gives no
+    text of, or for one that changed while its sift ran; such a file makes the entry due on the mtime alone.
   - Only an interactive session starts sift, 30 seconds after a main-loop turn ends; the next turn cancels the wait. A
     headless run never does: a mod's child process ends when its module unloads, and a headless run unloads with its
     turn.
