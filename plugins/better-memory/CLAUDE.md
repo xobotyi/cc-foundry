@@ -57,10 +57,13 @@ Run every command in this file from the repository root.
   - `write_entry` takes a name, a type of `user`, `project`, or `reference`, a one-line description, the fact, and at
     least one anchor: a quote of the user's words, a file the session read with Read or Grep, a page it fetched with
     WebFetch, or a command it ran. The mod confirms each anchor against `$.session.messages()`, the subagent's own
-    transcript included, and refuses the entry when none holds. Whether an anchor shows the fact is sift's judgment,
-    never the write's. A saved entry is a candidate, with the anchors that held and its origin anchor: the session id,
-    the round from `$.session.turns()`, the call's `tool_use_id`, and the `agentId` when a subagent wrote it. A command
-    anchor keeps the call's input and the passages of its output that share the most words with the fact.
+    transcript included, and against the session's transcript file, `transcriptPath` of `$.session.info()`, and refuses
+    the entry when none holds. The file keeps rows the check needs: a call a REPL script made, stored as an `isVirtual`
+    row whose output is in `toolUseResult`, a message the user sent while a turn ran, and the rows a compaction
+    replaced. Whether an anchor shows the fact is sift's judgment, never the write's. A saved entry is a candidate, with
+    the anchors that held and its origin anchor: the session id, the round from `$.session.turns()`, the call's
+    `tool_use_id`, and the `agentId` when a subagent wrote it. A command anchor keeps the call's input and the passages
+    of its output that share the most words with the fact.
   - A type of `feedback` is refused with a pointer to CLAUDE.md.
   - `remove_entry` writes a report with the reason and the entry's text, then deletes the entry.
   - A `ui.render` hook on `ToolUse` draws a collapsed row of each of the three tools as a label and one field,
@@ -120,7 +123,9 @@ Run every command in this file from the repository root.
   - A user prompt, here and in the quote check at a write, is only what the user typed. Claude Code stores compaction
     summaries, messages from other Claude sessions, task notifications, and reminders as user messages too, and
     `$.session.messages()` flags none of them, so `NOT_TYPED` matches their opening text; the transcript also marks a
-    summary with `isCompactSummary`. Model-written text that passed as the user's words would back any instruction.
+    summary with `isCompactSummary`. A message the user sends while a turn runs is a `queued_command` attachment of
+    origin `human` in the transcript, and no user message holds it; the transcript readers count it as a prompt.
+    Model-written text that passed as the user's words would back any instruction.
   - The mod fetches the pages itself with `$.http.fetch`, at most 6 a run, a GitHub file page from its raw content, and
     hands sift the passages that share the most words with the entry. Sift has no network, so an entry's text cannot
     make it send data out.
@@ -168,8 +173,6 @@ Run every command in this file from the repository root.
   recorded at the write; a removal it misses keeps no report of the removed text.
 - An entry written before the plugin has no recorded anchors, so it stays only when its session transcript, a file sift
   reads, or a page the entry links backs it.
-- An anchor in a transcript part that compaction replaced no longer holds at a write, because `$.session.messages()`
-  returns the compacted transcript.
 - On a machine with managed settings, a mod outside the managed tier gets no `prompt.attachment` event, so recall shows
   every entry, candidates included, with no note and no count.
 
