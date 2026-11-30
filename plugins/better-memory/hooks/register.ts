@@ -1173,11 +1173,11 @@ async function transcriptPromptsOf($: EngineInterface, path: string, files: Read
 }
 
 /**
- * Reads one transcript line: a prompt the user typed joins the prompts, and a Write, Edit, or write_entry of one of the
- * files marks how many prompts came before it.
+ * Reads one transcript line: a prompt the user typed, at the prompt or while a turn ran, joins the prompts, and a Write,
+ * Edit, or write_entry of one of the files marks how many prompts came before it.
  */
 export function readTranscriptLine(read: TranscriptRead, line: string, files: ReadonlySet<string>): void {
-	const isPrompt = line.includes('"type":"user"');
+	const isPrompt = line.includes('"type":"user"') || line.includes('"queued_command"');
 	const isWrite = line.includes('"tool_use"') && [...files].some((file) => line.includes(file.replace(/\.md$/, '')));
 	if (!isPrompt && !isWrite) return;
 
@@ -1194,9 +1194,20 @@ export function readTranscriptLine(read: TranscriptRead, line: string, files: Re
 		isSidechain?: unknown;
 		isCompactSummary?: unknown;
 		message?: {content?: unknown};
+		attachment?: {type?: unknown; prompt?: unknown; origin?: {kind?: unknown}};
 	};
 	if (fields.isSidechain === true) return;
 	const content = fields.message?.content;
+
+	// constraint: Claude Code stores a message the user sends while a turn runs as a queued_command attachment and
+	// delivers it beside the next tool result, so no user message of the transcript holds it
+	if (fields.type === 'attachment') {
+		const queued = fields.attachment;
+		if (queued?.type !== 'queued_command' || queued.origin?.kind !== 'human') return;
+		const text = promptTextOf(queued.prompt);
+		if (text !== undefined) read.prompts.push(text.slice(0, MAX_PROMPT_CHARS));
+		return;
+	}
 
 	if (fields.type === 'user' && fields.isMeta !== true && fields.isCompactSummary !== true) {
 		const text = promptTextOf(content);
