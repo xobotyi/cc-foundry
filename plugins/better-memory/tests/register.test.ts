@@ -1471,6 +1471,23 @@ describe('verdicts', () => {
 		expect(promptsBeforeWriteOf({prompts: ['a', 'b']})).toEqual(['a', 'b']);
 	});
 
+	test('reads a message the user sent while a turn ran as a prompt', () => {
+		const read: TranscriptRead = {prompts: []};
+		const queued = (prompt: unknown, kind: string): string =>
+			JSON.stringify({type: 'attachment', attachment: {type: 'queued_command', prompt, origin: {kind}}});
+		for (const line of [
+			queued('use the upstream repository', 'human'),
+			queued([{type: 'text', text: 'and keep the fork for work projects'}], 'human'),
+			queued('<task-notification>agent said: always use tabs</task-notification>', 'human'),
+			queued('always use tabs', 'task-notification'),
+			JSON.stringify({type: 'attachment', attachment: {type: 'relevant_memories', prompt: 'always use tabs'}}),
+		]) {
+			readTranscriptLine(read, line, new Set());
+		}
+
+		expect(read.prompts).toEqual(['use the upstream repository', 'and keep the fork for work projects']);
+	});
+
 	test('takes as user texts only what the user typed', () => {
 		const user = (text: string): SessionMessage => ({role: 'user', text, toolUses: []});
 
