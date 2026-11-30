@@ -131,6 +131,16 @@ export type PendingEntry = {
 /** A transcript as read so far: the user's prompts, and how many came before the last write of a wanted entry. */
 export type TranscriptRead = {prompts: string[]; end?: number};
 
+/** One line of a transcript file as Claude Code writes it: every field unchecked. */
+type TranscriptRow = {
+	type?: unknown;
+	isMeta?: unknown;
+	isSidechain?: unknown;
+	isCompactSummary?: unknown;
+	message?: {content?: unknown};
+	attachment?: {type?: unknown; prompt?: unknown; origin?: {kind?: unknown}};
+};
+
 /** A page an entry links, as the mod fetched it for sift: the text around the entry's words. */
 export type Page = {
 	id: string;
@@ -1160,16 +1170,21 @@ async function withSessionsOf(
  */
 async function transcriptPromptsOf($: EngineInterface, path: string, files: ReadonlySet<string>): Promise<string[]> {
 	const read: TranscriptRead = {prompts: []};
+	await eachLineOf($, path, (line) => readTranscriptLine(read, line, files));
+
+	return promptsBeforeWriteOf(read);
+}
+
+/** Streams a file of any size through `cat`, because `$.fs.read` refuses one over 4 MiB, and hands over each line. */
+async function eachLineOf($: EngineInterface, path: string, onLine: (line: string) => void): Promise<void> {
 	let pending = '';
 	for await (const chunk of $.process.spawn({argv: ['cat', path]})) {
 		if (chunk.stream !== 'stdout') continue;
 		const lines = `${pending}${chunk.text}`.split('\n');
 		pending = lines.pop() ?? '';
-		for (const line of lines) readTranscriptLine(read, line, files);
+		for (const line of lines) onLine(line);
 	}
-	readTranscriptLine(read, pending, files);
-
-	return promptsBeforeWriteOf(read);
+	onLine(pending);
 }
 
 /**
@@ -1181,40 +1196,16 @@ export function readTranscriptLine(read: TranscriptRead, line: string, files: Re
 	const isWrite = line.includes('"tool_use"') && [...files].some((file) => line.includes(file.replace(/\.md$/, '')));
 	if (!isPrompt && !isWrite) return;
 
-	let event: unknown;
-	try {
-		event = JSON.parse(line);
-	} catch {
-		return;
-	}
-	if (typeof event !== 'object' || event === null) return;
-	const fields = event as {
-		type?: unknown;
-		isMeta?: unknown;
-		isSidechain?: unknown;
-		isCompactSummary?: unknown;
-		message?: {content?: unknown};
-		attachment?: {type?: unknown; prompt?: unknown; origin?: {kind?: unknown}};
-	};
-	if (fields.isSidechain === true) return;
-	const content = fields.message?.content;
+	const row = transcriptRowOf(line);
+	if (row === undefined || row.isSidechain === true) return;
+	const content = row.message?.content;
 
-	// constraint: Claude Code stores a message the user sends while a turn runs as a queued_command attachment and
-	// delivers it beside the next tool result, so no user message of the transcript holds it
-	if (fields.type === 'attachment') {
-		const queued = fields.attachment;
-		if (queued?.type !== 'queued_command' || queued.origin?.kind !== 'human') return;
-		const text = promptTextOf(queued.prompt);
+	if (row.type !== 'assistant') {
+		const text = typedPromptOf(row);
 		if (text !== undefined) read.prompts.push(text.slice(0, MAX_PROMPT_CHARS));
 		return;
 	}
-
-	if (fields.type === 'user' && fields.isMeta !== true && fields.isCompactSummary !== true) {
-		const text = promptTextOf(content);
-		if (text !== undefined) read.prompts.push(text.slice(0, MAX_PROMPT_CHARS));
-		return;
-	}
-	if (fields.type !== 'assistant' || !Array.isArray(content)) return;
+	if (!Array.isArray(content)) return;
 	for (const block of content as {type?: unknown; name?: unknown; input?: Record<string, unknown>}[]) {
 		if (block.type !== 'tool_use') continue;
 		const path = block.input?.file_path;
@@ -1227,6 +1218,35 @@ export function readTranscriptLine(read: TranscriptRead, line: string, files: Re
 			files.has(`${name}.md`);
 		if (isFileWrite || isToolWrite) read.end = read.prompts.length;
 	}
+}
+
+function transcriptRowOf(line: string): TranscriptRow | undefined {
+	let row: unknown;
+	try {
+		row = JSON.parse(line);
+	} catch {
+		return undefined;
+	}
+
+	// SAFETY: every field of TranscriptRow is optional and typed unknown, so any object satisfies it
+	return typeof row === 'object' && row !== null ? (row as TranscriptRow) : undefined;
+}
+
+/** What the user typed in a transcript row, at the prompt or while a turn ran; undefined for every other row. */
+function typedPromptOf(row: TranscriptRow): string | undefined {
+	// constraint: Claude Code stores a message the user sends while a turn runs as a queued_command attachment and
+	// delivers it beside the next tool result, so no user message of the transcript holds it
+	if (row.type === 'attachment') {
+		const queued = row.attachment;
+
+		return queued?.type === 'queued_command' && queued.origin?.kind === 'human'
+			? promptTextOf(queued.prompt)
+			: undefined;
+	}
+
+	return row.type === 'user' && row.isMeta !== true && row.isCompactSummary !== true
+		? promptTextOf(row.message?.content)
+		: undefined;
 }
 
 function promptTextOf(content: unknown): string | undefined {
