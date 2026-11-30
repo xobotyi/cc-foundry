@@ -37,6 +37,8 @@ export type EntryRecord = {
 	origin?: WriteOrigin;
 	scope?: Scope;
 	anchors?: Anchor[];
+	/** SHA-256 of each anchored file's text at the promotion, by absolute path. */
+	fileHashes?: Record<string, string>;
 	reason?: string;
 	siftedAt?: string;
 };
@@ -193,6 +195,7 @@ type RunningSift = {
 	batch: readonly PendingEntry[];
 	sessions: Readonly<Record<string, readonly string[]>>;
 	urls: ReadonlySet<string>;
+	startedAt: number;
 };
 
 /** A Read or Grep call of sift, by its tool_use id, until its result arrives. */
@@ -958,7 +961,7 @@ async function startSift($: EngineInterface, session: Session): Promise<void> {
 		const index = await indexLinesOf($, paths, records, new Set(batch.map((entry) => entry.file)), true);
 		const task = siftTaskOf(paths, instructionFiles, index, sessions, Object.values(pages), batch);
 		session.siftRuns += 1;
-		session.sift = {batch, sessions, urls: new Set(Object.keys(pages))};
+		session.sift = {batch, sessions, urls: new Set(Object.keys(pages)), startedAt: Date.now()};
 		void runSift($, session, paths, task);
 	} catch (err) {
 		session.sift = undefined;
@@ -1102,7 +1105,7 @@ async function finishSift($: EngineInterface, session: Session, outcome: SiftOut
 			`${paths.dataDir}/reports/${stampOf(new Date())}-sift.md`,
 			reportOf(session.sessionId, sift.batch, applicable, outcome.reads.size),
 		);
-		await applyVerdicts($, paths, sift.batch, applicable);
+		await applyVerdicts($, paths, sift, applicable);
 	} catch (err) {
 		await logFailure($, session, `sift failed: ${String(err)}`);
 	} finally {
@@ -1142,11 +1145,11 @@ async function isUnchanged($: EngineInterface, paths: Paths, entry: PendingEntry
 async function applyVerdicts(
 	$: EngineInterface,
 	paths: Paths,
-	batch: readonly PendingEntry[],
+	sift: RunningSift,
 	verdicts: readonly Verdict[],
 ): Promise<void> {
 	for (const [i, verdict] of verdicts.entries()) {
-		const entry = batch.find((candidate) => candidate.file === verdict.file);
+		const entry = sift.batch.find((candidate) => candidate.file === verdict.file);
 		if (entry === undefined) continue;
 		await exclusively(`${paths.memoryDir}/${entry.file}`, async () => {
 			if (!(await isUnchanged($, paths, entry))) return;
@@ -1154,6 +1157,8 @@ async function applyVerdicts(
 				await parkForReview($, paths, entry, verdict.unbacked);
 			}
 			if (verdict.action !== 'promote') await deleteEntry($, paths, verdict.file);
+			const fileHashes =
+				verdict.action === 'promote' ? await fileHashesOf($, paths, verdict.anchors, sift.startedAt) : {};
 			await updateRecords($, paths, (records) => {
 				if (verdict.action === 'promote') {
 					records.entries[verdict.file] = {
@@ -1161,8 +1166,9 @@ async function applyVerdicts(
 						state: 'promoted',
 						scope: verdict.scope,
 						anchors: verdict.anchors,
+						fileHashes,
 						reason: verdict.reason,
-						siftedAt: new Date().toISOString(),
+						siftedAt: new Date(sift.startedAt).toISOString(),
 					};
 					return;
 				}
@@ -1418,17 +1424,53 @@ async function isDueForSift(
 
 	const siftedAt = Date.parse(record.siftedAt);
 	for (const anchor of record.anchors ?? []) {
-		const path =
-			anchor.type === 'file'
-				? `${paths.projectRoot}/${anchor.path}`
-				: anchor.type === 'source'
-					? anchor.path
-					: undefined;
+		const path = anchoredPathOf(anchor, paths.projectRoot);
 		if (path === undefined) continue;
-		if (!(await $.fs.exists(path)) || (await $.fs.stat(path)).mtimeMs > siftedAt) return true;
+		if (!(await $.fs.exists(path))) return true;
+		if ((await $.fs.stat(path)).mtimeMs <= siftedAt) continue;
+		const hash = record.fileHashes?.[path];
+		if (hash === undefined || hash !== (await contentHashOf($, path))) return true;
 	}
 
 	return false;
+}
+
+/** The absolute path of the file an anchor points at, or undefined for an anchor of another kind. */
+function anchoredPathOf(anchor: Anchor, projectRoot: string): string | undefined {
+	if (anchor.type === 'file') return `${projectRoot}/${anchor.path}`;
+
+	return anchor.type === 'source' ? anchor.path : undefined;
+}
+
+/**
+ * The hash of each file the anchors point at. A file changed after the sift run started is left out, because sift may
+ * have read its earlier text, and so is a file with no hash; an entry stays due for the first until its next sift. The
+ * text is hashed before the mtime is checked, so a hash that is kept is of text the file held when the run started.
+ */
+async function fileHashesOf(
+	$: EngineInterface,
+	paths: Paths,
+	anchors: readonly Anchor[],
+	startedAt: number,
+): Promise<Record<string, string>> {
+	const hashes: Record<string, string> = {};
+	for (const anchor of anchors) {
+		const path = anchoredPathOf(anchor, paths.projectRoot);
+		if (path === undefined) continue;
+		const hash = await contentHashOf($, path);
+		if (hash !== undefined && (await $.fs.stat(path)).mtimeMs <= startedAt) hashes[path] = hash;
+	}
+
+	return hashes;
+}
+
+/** SHA-256 of a file's text, in hex, or undefined for a file `$.fs.read` gives no text of, as one over 4 MiB. */
+async function contentHashOf($: EngineInterface, path: string): Promise<string | undefined> {
+	const text = await $.fs.read(path).catch(() => undefined);
+	if (typeof text !== 'string') return undefined;
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+
+	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /**
