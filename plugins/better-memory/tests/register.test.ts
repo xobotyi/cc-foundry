@@ -34,6 +34,7 @@ const DATA = `${HOME}/.claude/projects/-repo/better-memory`;
 const PROJECT = `${HOME}/.claude/projects/-repo`;
 const ORIGIN = '8ff5d77c-dc1d-42bf-8227-bffeb4662fdd';
 const SESSION = 's1';
+const TRANSCRIPT = `${PROJECT}/${SESSION}.jsonl`;
 const WRITE = 'mcp__better-memory__write_entry';
 const REMOVE = 'mcp__better-memory__remove_entry';
 const ANSWER = 'mcp__better-memory__answer_instruction_proposal';
@@ -75,6 +76,7 @@ type Machine = {
 	readonly rewrittenAtReport?: Readonly<Record<string, string>>;
 	readonly root?: string;
 	readonly pausedStat?: {readonly path: string; readonly nth: number; readonly onPause: () => Promise<void>};
+	readonly transcript?: readonly object[];
 };
 
 type Observed = {
@@ -93,6 +95,9 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	const files = new Map<string, File>();
 	for (const [path, text] of Object.entries(machine.files ?? {})) {
 		files.set(path, {text, mtimeMs: machine.mtimes?.[path] ?? Date.now()});
+	}
+	if (machine.transcript !== undefined) {
+		files.set(TRANSCRIPT, {text: machine.transcript.map((row) => JSON.stringify(row)).join('\n'), mtimeMs: Date.now()});
 	}
 	const write = (path: string, text: string): void => {
 		clock += 1_000;
@@ -115,6 +120,7 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	on('session.id', () => ({value: SESSION}));
 	on('session.surfaces', () => ({value: machine.isTerminal === true ? ['terminal' as const] : []}));
 	on('session.root', () => ({value: machine.root ?? ROOT}));
+	on('session.info', () => ({value: {transcriptPath: machine.transcript === undefined ? '' : TRANSCRIPT}}));
 	on('session.repo', () => ({value: null}));
 	on('settings.read', () => ({value: {...machine.settings}}));
 	on('tool.list', () => ({
@@ -492,6 +498,60 @@ describe('write_entry', () => {
 				input: 'rg --help',
 				output: '-r, --replace <TEXT>  Replace every match with TEXT.',
 			},
+			{type: 'file', path: 'Makefile'},
+		]);
+	});
+
+	test('confirms anchors against the transcript file when the session does not show them', async ($, on) => {
+		const use = (id: string, name: string, input: object): object => ({
+			type: 'assistant',
+			message: {content: [{type: 'tool_use', id, name, input}]},
+		});
+		const result = (id: string, content: string, extra: object = {}): object => ({
+			type: 'user',
+			message: {content: [{type: 'tool_result', tool_use_id: id, content}]},
+			...extra,
+		});
+		const observed = machineOf(on, {
+			userMessages: ['Fix the build.'],
+			files: {[`${ROOT}/Makefile`]: 'build:\n'},
+			transcript: [
+				{type: 'attachment', attachment: {type: 'queued_command', prompt: RUST_SAID, origin: {kind: 'human'}}},
+				{...use('repl_1', 'Bash', {command: 'rg --help'}), isVirtual: true},
+				{...result('repl_1', '', {toolUseResult: {stdout: '-r, --replace <TEXT>  Replace every match.', stderr: ''}})},
+				use('t2', 'Read', {file_path: `${ROOT}/Makefile`}),
+				result('t2', 'build:'),
+				use('t3', 'Bash', {command: 'make deploy'}),
+				{
+					type: 'user',
+					message: {content: [{type: 'tool_result', tool_use_id: 't3', content: 'denied', is_error: true}]},
+				},
+				{...use('t4', 'Bash', {command: 'make agent'}), isSidechain: true},
+				{...result('t4', 'ok'), isSidechain: true},
+				use('t5', 'Bash', {command: `cat ${MEMORY}/old.md`}),
+				result('t5', 'ok'),
+			],
+		});
+		await $.session.start(HEADLESS);
+
+		const saved = await $.tool.call({
+			tool: WRITE,
+			...RUST_ENTRY,
+			fact: 'ripgrep replaces each match with --replace.',
+			anchors: [
+				{quote: "I'm new to Rust"},
+				{command: 'rg --help'},
+				{file: 'Makefile'},
+				{command: 'make deploy'},
+				{command: 'make agent'},
+				{command: `cat ${MEMORY}/old.md`},
+			],
+		});
+
+		expect(saved.result).toBe('Saved user-rust.md.');
+		expect(recordsOf(observed).entries['user-rust.md']?.anchors).toEqual([
+			{type: 'quote', text: "I'm new to Rust"},
+			{type: 'command', tool: 'Bash', input: 'rg --help', output: '-r, --replace <TEXT>  Replace every match.'},
 			{type: 'file', path: 'Makefile'},
 		]);
 	});
