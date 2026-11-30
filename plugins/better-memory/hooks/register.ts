@@ -139,7 +139,25 @@ type TranscriptRow = {
 	isCompactSummary?: unknown;
 	message?: {content?: unknown};
 	attachment?: {type?: unknown; prompt?: unknown; origin?: {kind?: unknown}};
+	toolUseResult?: unknown;
 };
+
+/** A tool_use or tool_result block of a transcript row: every field unchecked. */
+type TranscriptBlock = {
+	type?: unknown;
+	id?: unknown;
+	name?: unknown;
+	input?: Record<string, unknown>;
+	tool_use_id?: unknown;
+	content?: unknown;
+	is_error?: unknown;
+};
+
+/**
+ * A session's transcript file as read for a write: the user's prompts, the calls the write's anchors could cite that
+ * answered without an error, and such calls still waiting for their result.
+ */
+type TranscriptEvidence = {prompts: string[]; calls: ToolUseSummary[]; pending: Map<string, ToolUseSummary>};
 
 /** A page an entry links, as the mod fetched it for sift: the text around the entry's words. */
 export type Page = {
@@ -638,12 +656,17 @@ async function writeEntry($: EngineInterface, session: Session, e: WriteEntryCal
 	const paths = await pathsOf($, session);
 	const main = await $.session.messages();
 	const own = e.agentId === undefined ? [] : await $.session.messages({agentId: e.agentId});
-	const calls = evidenceCallsOf([...main, ...(Array.isArray(own) ? own : [])], paths.memoryDir);
+	const stored = await transcriptEvidenceOf($, paths, input.citations).catch(async (err: unknown) => {
+		await logFailure($, session, `transcript read failed: ${String(err)}`);
+
+		return {prompts: [], calls: []};
+	});
+	const calls = [...stored.calls, ...evidenceCallsOf([...main, ...(Array.isArray(own) ? own : [])], paths.memoryDir)];
 	const {anchors, dropped} = await confirmedOf($, input.citations, {
 		projectRoot: paths.projectRoot,
 		reader: 'this session',
 		entryText: input.fact,
-		userTexts: userTextsOf(main),
+		userTexts: [...stored.prompts, ...userTextsOf(main)],
 		calls,
 		reads: readsOf(calls),
 		urls: new Set(
@@ -680,6 +703,86 @@ async function writeEntry($: EngineInterface, session: Session, e: WriteEntryCal
 	await writeIndex($, paths, session.isSiftOn);
 
 	return {result: `Saved ${file}.`};
+}
+
+/**
+ * Reads from the session's transcript file what could back the citations of a write. `$.session.messages()` returns
+ * the conversation as the model holds it, and the file also keeps the rows a compaction replaced, the calls a REPL
+ * script made, and a message the user sent while a turn ran.
+ */
+async function transcriptEvidenceOf(
+	$: EngineInterface,
+	paths: Paths,
+	citations: readonly Citation[],
+): Promise<{prompts: string[]; calls: ToolUseSummary[]}> {
+	const {transcriptPath} = await $.session.info();
+	if (transcriptPath === '' || !(await $.fs.exists(transcriptPath))) return {prompts: [], calls: []};
+
+	const read: TranscriptEvidence = {prompts: [], calls: [], pending: new Map()};
+	const isCited = citedCallTestOf(citations, paths);
+	await eachLineOf($, transcriptPath, (line) => readEvidenceLine(read, line, isCited));
+
+	return read;
+}
+
+/** Tells whether a call could back one of the citations: a transcript holds far more output than a write can keep. */
+function citedCallTestOf(citations: readonly Citation[], paths: Paths): (use: ToolUseSummary) => boolean {
+	const valuesOf = (kind: Citation['kind']): string[] =>
+		citations.flatMap((citation) => (citation.kind === kind ? [citation.value] : []));
+	const commands = valuesOf('command').map(normalized);
+	const files = new Set(valuesOf('file').map((path) => absolutePathOf(path, paths.projectRoot)));
+	const urls = new Set(valuesOf('url').map(normalizedUrl));
+
+	return (use) => {
+		if (!isEvidenceTool(use, paths.memoryDir)) return false;
+		if (use.tool === 'Read') return typeof use.input.file_path === 'string' && files.has(use.input.file_path);
+		if (use.tool === 'WebFetch') return typeof use.input.url === 'string' && urls.has(normalizedUrl(use.input.url));
+		if (use.tool === 'Grep' && files.size > 0) return true;
+		const input = normalized(callInputOf(use));
+
+		return commands.some((command) => input.includes(command));
+	};
+}
+
+function readEvidenceLine(read: TranscriptEvidence, line: string, isCited: (use: ToolUseSummary) => boolean): void {
+	if (!line.includes('"type":"user"') && !line.includes('"tool_use"') && !line.includes('"queued_command"')) return;
+
+	const row = transcriptRowOf(line);
+	if (row === undefined || row.isSidechain === true) return;
+	const prompt = typedPromptOf(row);
+	if (prompt !== undefined) {
+		read.prompts.push(prompt);
+		return;
+	}
+	const content = row.message?.content;
+	if (!Array.isArray(content)) return;
+
+	for (const block of content as TranscriptBlock[]) {
+		if (row.type === 'assistant' && block.type === 'tool_use') {
+			if (typeof block.id !== 'string' || typeof block.name !== 'string') continue;
+			const use: ToolUseSummary = {tool_use_id: block.id, tool: block.name, input: block.input ?? {}};
+			if (isCited(use)) read.pending.set(block.id, use);
+		}
+		if (row.type === 'user' && block.type === 'tool_result' && typeof block.tool_use_id === 'string') {
+			const use = read.pending.get(block.tool_use_id);
+			if (use === undefined) continue;
+			read.pending.delete(block.tool_use_id);
+			if (block.is_error !== true) read.calls.push({...use, text: storedTextOf(block.content, row.toolUseResult)});
+		}
+	}
+}
+
+/**
+ * A tool result as a transcript row stores it: the text of its block, or, for a call a REPL script made, whose block is
+ * empty, the tool's record beside it.
+ */
+function storedTextOf(content: unknown, record: unknown): string {
+	const text = resultTextOf(content);
+	if (text !== '' || record === undefined || record === null) return text;
+	if (typeof record === 'string') return record;
+	const stdout = (record as {stdout?: unknown}).stdout;
+
+	return typeof stdout === 'string' ? stdout : JSON.stringify(record);
 }
 
 async function removeEntry($: EngineInterface, session: Session, e: RemoveEntryCall): Promise<ToolCallResult> {
@@ -1927,9 +2030,7 @@ export function anchorOf(citation: Citation, context: AnchorContext): Anchor | s
 			return anchor;
 		}
 		case 'file': {
-			const path = citation.value.startsWith('/')
-				? citation.value
-				: `${context.projectRoot}/${citation.value.replace(/^\.?\//, '')}`;
+			const path = absolutePathOf(citation.value, context.projectRoot);
 			if (path.split('/').includes('..')) return `file ${citation.value}: leaves its directory`;
 			if (!context.reads.has(path)) return `file ${citation.value}: ${context.reader} did not read it`;
 			return fileAnchorOf(path, context.projectRoot);
@@ -1940,6 +2041,10 @@ export function anchorOf(citation: Citation, context: AnchorContext): Anchor | s
 			}
 			return {type: 'uri', url: citation.value};
 	}
+}
+
+function absolutePathOf(path: string, projectRoot: string): string {
+	return path.startsWith('/') ? path : `${projectRoot}/${path.replace(/^\.?\//, '')}`;
 }
 
 function fileAnchorOf(path: string, projectRoot: string): Anchor {
@@ -1955,13 +2060,14 @@ function fileAnchorOf(path: string, projectRoot: string): Anchor {
 export function evidenceCallsOf(messages: readonly SessionMessage[], memoryDir: string): ToolUseSummary[] {
 	return messages
 		.flatMap((message) => message.toolUses)
-		.filter(
-			(use) =>
-				(EVIDENCE_TOOLS.has(use.tool) || (use.tool.startsWith('mcp__') && !use.tool.startsWith(MOD_TOOL_PREFIX))) &&
-				use.text !== undefined &&
-				use.isError !== true &&
-				!JSON.stringify(use.input).includes(memoryDir),
-		);
+		.filter((use) => isEvidenceTool(use, memoryDir) && use.text !== undefined && use.isError !== true);
+}
+
+function isEvidenceTool(use: ToolUseSummary, memoryDir: string): boolean {
+	return (
+		(EVIDENCE_TOOLS.has(use.tool) || (use.tool.startsWith('mcp__') && !use.tool.startsWith(MOD_TOOL_PREFIX))) &&
+		!JSON.stringify(use.input).includes(memoryDir)
+	);
 }
 
 /** The files the calls show: each file Read opened, each path Grep searched, and each file in Grep's output. */
