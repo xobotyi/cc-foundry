@@ -260,6 +260,11 @@ taken from the domain and the existing codebase, carried unchanged through prose
 messages. Technical names and verbs stay exempt from STE's vocabulary, so identifiers, types, and domain terms are never
 watered down. Two names for one concept counts as a defect to surface, not a stylistic choice.
 
+The last section, **Sentence Openers**, caps sentences that open on `The`, `A`, `An`, `Each`, or `Every` at one in
+four. Model prose tends to name its subject again in every sentence, and a page written that way reads as a list of
+facts. Under the cap Claude carries a subject with a pronoun, joins two sentences that share one, or opens on the actor
+or the condition.
+
 **Activate:** `/config` → **Output style** → `Software Engineer`, or set `"outputStyle": "Software Engineer"` in a
 settings file. (The standalone `/output-style` command was removed in Claude Code v2.1.91.)
 

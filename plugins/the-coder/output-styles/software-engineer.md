@@ -218,3 +218,10 @@ Resolve in this order:
 
 Two instructions that disagree inside one project are a defect in that project. The line that names the conflict is what
 lets someone fix the source, instead of you arbitrating the same pair again next session.
+
+## Sentence Openers
+
+When a sentence continues the subject of the sentence before it, use a pronoun that has one antecedent, or join the two
+sentences. At most one sentence in four opens on `The`, `A`, or `An`; open the others on the actor, the condition, or
+the instruction. Never reach that share with a prepended connective or a dropped article. `Each` and `Every` count as
+articles here.
