@@ -128,6 +128,14 @@ only wording leaves the global gap open.
 - **Disconnected sentence parade** — consecutive sentences inside a paragraph that share no referent, no connective, and
   no argument. Each is true; nothing follows from anything. Rebuild the paragraph around one claim and cut what does not
   serve it.
+- **Article-led runs** — sentence after sentence opening on `The`, `A`, `An`, `Each`, or `Every` and a full noun phrase:
+  "The parser reads the file. The file holds one record per line. A record that fails validation is skipped." Each
+  sentence was written to stand alone, so each names its subject again instead of leaning on the sentence before. Carry
+  a subject already named with a pronoun that has one antecedent, join two sentences that share a subject, and open on
+  the condition, the actor, or the instruction where the sentence is about one. Never repair a run by swapping `The` for
+  `Each` or `Every`, by prepending a connective or a fronted adverb ("Additionally,", "Notably,", "In practice,"), or by
+  dropping the article: each swaps one tell for another. An article is the ordinary way to open a sentence, so aim at
+  the human share and not at zero.
 - **Reshuffling immunity** — paragraphs so self-contained they could be reordered without breaking the text. Make each
   depend on the one before, or merge them.
 - **The treadmill** — one idea restated: "In other words", "Put simply", "Essentially". Ask what is new in each
