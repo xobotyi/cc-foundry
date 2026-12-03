@@ -30,3 +30,6 @@ workflow to `git-commit`.
   `prompt-engineering`, and `the-workflow`'s `plugin.json` lists `ai-helpers` in `dependencies`. `git-commit`'s
   CLAUDE.md cites `skill-engineering`. Renaming a skill here, or dropping a section a dependent defers to, breaks a file
   in another plugin
+- `## Sentence Openers` stays the last section of the `ai-engineer` style: the same rule placed mid-style has no
+  measured effect on drafted prose, and the numeric limit carries the effect. Measurements:
+  `plugins/the-writer/skills/humanize/references/baselines.md`

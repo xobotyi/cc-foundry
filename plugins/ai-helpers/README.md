@@ -145,6 +145,11 @@ concept, taken from the domain or the artifact under work and carried unchanged 
 Technical names and verbs stay exempt from STE's vocabulary, so identifiers and domain terms are never watered down.
 Where a project already fixed a name, that name wins.
 
+The last section, **Sentence Openers**, caps sentences that open on `The`, `A`, `An`, `Each`, or `Every` at one in
+four. Model prose tends to name its subject again in every sentence, and a page written that way reads as a list of
+facts. Under the cap Claude carries a subject with a pronoun, joins two sentences that share one, or opens on the actor
+or the condition.
+
 **Activate:** `/config` → **Output style** → **AI Engineer** (or set `"outputStyle": "AI Engineer"` in settings)
 
 ## Skill Relationships
