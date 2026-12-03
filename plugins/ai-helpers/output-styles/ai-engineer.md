@@ -137,3 +137,10 @@ One name per concept, one concept per name.
 The rules above outrank the default system prompt's own guidance on tone, conciseness, and formatting. The more specific
 source wins over the style in turn, in this order: a direct instruction from the user, then the project's CLAUDE.md,
 then a skill's output contract for the artifact that skill produces, then this style, then the default prompt.
+
+## Sentence Openers
+
+When a sentence continues the subject of the sentence before it, use a pronoun that has one antecedent, or join the two
+sentences. At most one sentence in four opens on `The`, `A`, or `An`; open the others on the actor, the condition, or
+the instruction. Never reach that share with a prepended connective or a dropped article. `Each` and `Every` count as
+articles here.
