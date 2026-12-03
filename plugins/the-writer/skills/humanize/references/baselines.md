@@ -1,7 +1,8 @@
 # Measured Baselines
 
-Every number here comes from a published measurement. Read this file when a call is contested, when a threshold decides
-whether to mark a passage, or before adding a pattern to the catalog.
+Every number here comes from a published measurement, from a count this skill's maintainers made, or from a floor the
+skill chose, and the section that holds the number says which. Read this file when a call is contested, when a threshold
+decides whether to mark a passage, or before adding a pattern to the catalog.
 
 **A threshold is evidence, never a gate.** The strongest corpus below holds eighteen documents in one genre. A document
 that crosses a threshold gets read, not rewritten.
@@ -65,6 +66,55 @@ Rates above the span exist. The landing-page corpus reports human 0.0–4.7 per 
 (ai-smell), and 61.3 is roughly thirteen times the top of the human range there. A rate that far out is a drafting
 defect, measured on one genre and one model's output. It still marks no passage, because density points at no passage to
 read.
+
+## Article-led sentence openers
+
+Share of prose sentences whose first word is `The`, `A`, `An`, `Each`, or `Every`, counted by this skill's maintainers
+in December 2026. The count takes paragraphs only, with headings, list items, tables, and code removed, splits on
+sentence-final punctuation before a capital, and drops sentences under four words.
+
+| Corpus                                                      | Sentences | Article-led | Mean words per sentence |
+| ----------------------------------------------------------- | --------- | ----------- | ----------------------- |
+| git 2.20 user manual, workflows, core tutorial              | 913       | 7.3%        | 17.5                    |
+| Django 2.2 topic guides (URLs, queries, cache, migrations)  | 654       | 12.4%       | 16.9                    |
+| PostgreSQL 11 manual, MVCC and WAL chapters                 | 598       | 15.2%       | 20.4                    |
+| Kubernetes 1.14 concept pages (pods, services, deployments) | 772       | 16.8%       | 17.2                    |
+| Go 1.12 "Effective Go" and "How to Write Go Code"           | 809       | 21.0%       | 17.9                    |
+| Generated product documentation, 60 pages, Claude 5 family  | 1,384     | 34.8%       | 13.6                    |
+| Generated chat replies, 22 coding sessions, Claude 5 family | 3,417     | 25.0%       | 13.7                    |
+
+The human sets predate 2020 and span 7.3% to 21.0%. The generated documentation sits at 34.8%, and its single pages run
+from under 20% to 65%. The 25% threshold is chosen between the top of the human range and the generated mean, and the
+drafting target of a fifth sits at the top of the human range. No source publishes either number: a literature search in
+December 2026 found no study that reports sentence-opener shares for human or generated text.
+
+The caveats are heavy. Both generated rows come from one model family, the documentation from one project and the chat
+replies from one repository's sessions, so the shares measure that setup and not generated text at large. All seven rows
+are technical writing: first-person and narrative prose open on other words, and the threshold says nothing there. The
+share depends on the page: a page about one product drafts at 18–22% with no rule at all, while a page that defines many
+concepts drafts at 46–59%, because each concept gets a sentence that opens "A <term>".
+
+`Each` and `Every` are in the set because the model reaches for them. Under a limit that named only `The`, `A`, and
+`An`, sentences opening on `Each`, `Every`, `Any`, or `All` rose from about 5% to between 9% and 17%, against 0.5% to
+2.2% in the five human sets.
+
+Headless runs on Claude Fable 5.2, December 2026, drafting two concept pages from fact lists, six runs per arm:
+
+- **This skill before and after the rule**: 56.5% (170 sentences, six runs) to 25.8%, the mean of twenty-four runs that
+  ranged from 10% to 46%.
+- **A session with the skill and an output style that carries the same limit**: 56.5% (214 sentences) to 17.7% (186
+  sentences).
+- **Editing two of the generated pages**, three runs per page: 57.7% to 27.8% and 46.3% to 21.0%, where the skill
+  without the rule reached 48.8% and 41.7%. Word counts stayed within 2% of the originals.
+- **The stated number carries the effect.** The pattern with no number reached 37% in an earlier run, and a rule that
+  described connected prose with no number, a rule to join related facts, and a before-and-after example each left the
+  share above 50%.
+- **Position decides whether an output style's copy of the limit works.** Inside the style's writing section the limit
+  left 53% of sentences article-led, the share with no limit at all. As the style's last section it gave 16% to 22%.
+
+Every stated fact survived in every run, and no run opened a sentence on a connective such as "Additionally" or
+"However". Nobody rated the pages for readability, so the runs show that the share moves and nothing about whether a
+reader prefers the result.
 
 ## Cost of editing a draft that is already good
 
@@ -137,6 +187,8 @@ The floors in the skill are therefore choices:
   minimum anyone measured.
 - **A paragraph of at least two sentences** for cohesion, which is the smallest text that yields an adjacent pair at
   all.
+- **Twenty sentences** for an article-led share. The smallest page in the generated corpus holds about fifteen prose
+  sentences, and below twenty a single paragraph decides the share.
 
 Each guards a ratio against being computed over nothing. The skill states the values that apply, and nothing here is
 evidence of authorship.

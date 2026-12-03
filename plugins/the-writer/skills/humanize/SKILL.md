@@ -92,13 +92,16 @@ shape of its fix, or before adding a pattern to the catalog.
 Every pattern above appears in clean human writing. One em dash means nothing. Em dashes plus forced triads plus
 "vibrant tapestry" plus a Conclusion section is a confession. Mark passages, never words.
 
-Four measurements mark a passage. A mark sends you to read it and never stands as a verdict: labeled bullets above 30%
-of all bullets, three-item enumerations above 3 per 1,000 words, adjacent-sentence cohesion below 0.80, and a second
-negative parallelism in one text. The corpus behind the first three holds eighteen documents in one genre.
+Five measurements mark a passage. A mark sends you to read it and never stands as a verdict: labeled bullets above 30%
+of all bullets, three-item enumerations above 3 per 1,000 words, adjacent-sentence cohesion below 0.80, sentences
+opening on `The`, `A`, `An`, `Each`, or `Every` above 25% of all prose sentences, and a second negative parallelism in
+one text. The corpus behind the first three holds eighteen documents in one genre. The article-led share comes from this
+skill's own count over technical documentation, with one project on the generated side.
 
-The first three are ratios, so each needs a denominator worth reporting. One labeled bullet out of one bullet is 100%,
+The first four are ratios, so each needs a denominator worth reporting. One labeled bullet out of one bullet is 100%,
 and a single triad in 300 words clears 3 per 1,000. Take a labeled-bullet share from ten bullets upward, a triad density
-from 500 words upward, and a cohesion mean only where a paragraph holds at least two sentences. Below a floor the ratio
+from 500 words upward, a cohesion mean only where a paragraph holds at least two sentences, and an article-led share
+from twenty sentences upward. Below a floor the ratio
 yields no mark, and the passage stands or falls on everything else here. The floors are chosen rather than measured, and
 `${CLAUDE_SKILL_DIR}/references/baselines.md` says where each one comes from.
 
@@ -165,5 +168,9 @@ Report a placeholder you cannot fill; never invent its content.
 ## Drafting
 
 The same mechanisms are cheaper to avoid than to remove. While composing: state claims directly, use only specifics you
-have, let sections run to the length their content earns, and format only what formatting improves. Nothing here asks
-for deliberate imperfection — inserting typos or forced informality is another kind of fabrication.
+have, let sections run to the length their content earns, and format only what formatting improves. Let a sentence lean
+on the one before it: a pronoun for a subject already named, one sentence where two share a subject. A draft where each
+sentence opens on its own article and noun phrase is a list of facts set as a paragraph, so in a technical draft of
+twenty prose sentences or more, keep sentences that open on `The`, `A`, `An`, `Each`, or `Every` under a fifth of the
+prose, and count them before you deliver the draft. Nothing here asks for deliberate imperfection — inserting typos or
+forced informality is another kind of fabrication.
