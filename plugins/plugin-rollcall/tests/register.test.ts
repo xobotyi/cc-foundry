@@ -33,6 +33,7 @@ type Machine = {
 	readonly installedPlugins?: string;
 	readonly reload?: Promise<void>;
 	readonly configDir?: string;
+	readonly userProfile?: string;
 	readonly compaction?: SessionCompactResult;
 	readonly listedPlugins?: readonly string[];
 	readonly listedAfterReload?: readonly string[];
@@ -66,7 +67,7 @@ function machineOf(on: On, machine: Machine): Observed {
 	const aborts: string[] = [];
 	const prompts: string[] = [];
 	let listedPlugins = machine.listedPlugins ?? [];
-	const pluginsDir = `${machine.configDir ?? '/home/u/.claude'}/plugins`;
+	const pluginsDir = `${machine.configDir ?? `${machine.userProfile ?? '/home/u'}/.claude`}/plugins`;
 	const files = new Map<string, string>();
 	if (machine.knownMarketplaces !== undefined) {
 		files.set(`${pluginsDir}/known_marketplaces.json`, machine.knownMarketplaces);
@@ -75,7 +76,9 @@ function machineOf(on: On, machine: Machine): Observed {
 		files.set(`${pluginsDir}/installed_plugins.json`, machine.installedPlugins);
 	}
 
-	const env: Record<string, string> = {HOME: '/home/u', ...machine.env};
+	const home: Record<string, string> =
+		machine.userProfile === undefined ? {HOME: '/home/u'} : {USERPROFILE: machine.userProfile};
+	const env: Record<string, string> = {...home, ...machine.env};
 	if (machine.configDir !== undefined) env.CLAUDE_CONFIG_DIR = machine.configDir;
 
 	mock.env(on, env);
@@ -219,6 +222,20 @@ describe('register', () => {
 		await $.session.start(INTERACTIVE);
 
 		expect(observed.commands).toEqual(['reload-plugins']);
+	});
+
+	test('reads the plugin state under USERPROFILE when HOME is not set', async ($, on) => {
+		const observed = machineOf(on, {
+			enabledPlugins: {'the-coder@foundry': true},
+			knownMarketplaces: FOUNDRY,
+			installedPlugins: recordsOf({'the-coder@foundry': [{scope: 'local', projectPath: '/elsewhere'}]}),
+			userProfile: '/profiles/u',
+		});
+
+		await $.session.start(INTERACTIVE);
+
+		expect(observed.commands).toEqual(['reload-plugins']);
+		expect(observed.lines).toEqual(['reloaded plugins skipped at startup: the-coder@foundry']);
 	});
 
 	test('reloads on a machine with no install records yet', async ($, on) => {

@@ -295,8 +295,9 @@ async function pluginsDirOf($: EngineInterface): Promise<string> {
 	const configDir = await $.env.get('CLAUDE_CONFIG_DIR');
 	if (configDir !== undefined) return `${configDir}/plugins`;
 
-	const home = await $.env.get('HOME');
-	if (home === undefined) throw new Error('neither CLAUDE_CONFIG_DIR nor HOME is set');
+	// Windows sets USERPROFILE and leaves HOME unset.
+	const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'));
+	if (home === undefined) throw new Error('none of CLAUDE_CONFIG_DIR, HOME, and USERPROFILE is set');
 
 	return `${home}/.claude/plugins`;
 }
