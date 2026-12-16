@@ -36,10 +36,11 @@ artifact — the delegation decision, the frontmatter, and the prompt the agent 
 - **A subagent runs its own system prompt; an output style modifies the main agent's.** A style appends its body to the
   session prompt and, under `keep-coding-instructions: false`, drops the `# Doing tasks` section — it never gives the
   work a context of its own.
-- **Check the built-ins before writing a definition** — `Explore` for read-only search on Haiku, `Plan` for read-only
-  research, and `general-purpose`, which is what an `Agent` call gets when it names no type.
-- **A subagent cannot spawn a subagent.** Every fan-out is decided by the caller, so an agent that discovers more work
-  reports it rather than delegating it.
+- **Check the built-ins before writing a definition** — `Explore` for read-only search on the caller's model, `Plan` for
+  read-only research, and `general-purpose`, which is what an `Agent` call gets when it names no type.
+- **A subagent can spawn subagents of its own.** Nesting stops three layers below the main conversation unless
+  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` moves the limit, so a fan-out stays the caller's decision only where the
+  agent's `tools` allowlist leaves `Agent` out.
 
 ## Write the description as routing code
 
@@ -62,33 +63,38 @@ underperforms on part of its scope, or is being tuned across a fan-out.
 
 ## Set the fields that govern the run
 
-- **`name` takes lowercase letters, numbers, and hyphens, caps at 64 characters, matches the filename stem, and must not
-  contain "anthropic" or "claude".** `claude-code-guide` ships as a built-in, so an author copying that naming style
-  writes a name the loader rejects. `description` caps at 1024 characters; neither field accepts `<` or `>`.
+- **`name` is the agent's identity: at most 256 characters, no `:`, no leading `-`.** Claude Code skips a file whose
+  `name` breaks one of these, and the filename does not have to match it. `description` caps at 1024 characters; neither
+  field accepts `<` or `>`.
 - **Grant the narrowest `tools` set the task needs.** An omitted `tools` field inherits everything the parent holds. The
   allowlist is the enforcement; a prose constraint in the body is not.
-- **Name every skill the agent needs in `skills`.** A subagent inherits none from the parent, and the field injects the
-  full skill text rather than making it invocable.
-- **`permissionMode` restricts and never escalates.** A parent running `auto` makes the field inert, and a parent's
-  `bypassPermissions` is inherited and cannot be revoked from the definition.
-- **Match `model` to the work, not to the caller.** `inherit` is the default, so a cheap high-volume agent pays the
-  caller's price until the field says otherwise. A per-invocation `model` and `CLAUDE_CODE_SUBAGENT_MODEL` both outrank
-  it.
+- **Name in `skills` every skill the agent must start with.** The field injects the full skill text at startup. Skills
+  the parent has loaded do not carry over, and an unlisted skill stays invocable through the Skill tool unless `tools`
+  or `disallowedTools` removes it.
+- **`permissionMode` applies only under a parent in `default` or `dontAsk`, and never grants `bypassPermissions`.** A
+  parent in `bypassPermissions`, `acceptEdits`, or `auto` runs the subagent in the parent's mode, and a parent in `plan`
+  keeps it in plan.
+- **Match `model` to the work, not to the caller.** An omitted field falls through to `CLAUDE_CODE_SUBAGENT_MODEL`
+  and then to the caller's model, so with neither set a cheap high-volume agent pays the caller's price. A
+  per-invocation `model` outranks the field, and the field outranks `CLAUDE_CODE_SUBAGENT_MODEL`.
 - **The `Agent` tool's `name` parameter makes the spawn a teammate while agent teams are enabled**, and a teammate's
   idle notification carries no output. Spawn without a name when the caller needs the result back.
 - **`hooks`, `mcpServers`, and `permissionMode` are ignored without warning in a plugin-bundled agent.** Copy the file
   into `.claude/agents/` to use them.
 
 The full field list, the `Agent` tool parameters, permission-mode semantics, storage and scope priority, the hooks
-schema, and the SDK `settingSources` requirement: [`${CLAUDE_SKILL_DIR}/references/spec.md`]. Read it when setting a
+schema, and the SDK `settingSources` default: [`${CLAUDE_SKILL_DIR}/references/spec.md`]. Read it when setting a
 field this section does not cover, or when deciding where the definition file lives.
 
 ## Write the prompt the agent wakes up with
 
-- **The body is the whole system prompt.** The agent receives it plus basic environment details and nothing else — no
-  conversation history, no caller reasoning. Whatever the task depends on is restated here or passed at invocation.
-- **Say who fans out.** An agent able to read its own scope will widen it: "the caller fans out, this agent does not —
-  audit what the prompt assigned, never re-derive the scope."
+- **The body is the whole system prompt.** Beside it the agent starts with environment details, the task message, the
+  CLAUDE.md files the main conversation loads, a git status snapshot, and the skills named in `skills` — no
+  conversation history, no caller reasoning. Whatever else the task depends on is restated here or passed at
+  invocation.
+- **Say who fans out.** An agent able to read its own scope will widen it, so pair a `tools` allowlist that leaves
+  `Agent` out with the line: "the caller fans out, this agent does not — audit what the prompt assigned, never re-derive
+  the scope."
 - **Specify the output format and name the verdict vocabulary.** The caller acts on the return mechanically, so give a
   closed set of verdicts and require one per item. An agent reporting in free prose reports inconsistently.
 - **State what done looks like.** Without a completion criterion the agent returns early on the first ambiguity, or

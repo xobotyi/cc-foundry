@@ -118,14 +118,14 @@ Only `name` and `description` are required. Everything else is optional.
 
 **Required:**
 
-- `name` — lowercase letters, numbers, and hyphens; max 64 chars; cannot contain "anthropic" or "claude"
+- `name` — unique identifier; max 256 chars; cannot contain `:` or start with `-`; the filename does not have to match
 - `description` — when Claude should delegate; this is the routing signal
 
 **Common optional fields:**
 
 - `tools` — allowlist of tools; inherits all tools if omitted
 - `disallowedTools` — denylist applied to inherited tools
-- `model` — `sonnet`, `opus`, `haiku`, full model ID, or `inherit` (default)
+- `model` — `sonnet`, `opus`, `haiku`, full model ID, or `inherit`
 - `permissionMode` — `default`, `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions`, `plan`
 - `maxTurns` — hard cap on agentic turns
 - `skills` — skills to inject into subagent context at startup
@@ -136,7 +136,7 @@ Only `name` and `description` are required. Everything else is optional.
   branches from the remote's default branch unless the `worktree.baseRef` setting is `"head"`, which branches from the
   local `HEAD`
 - `background` — `true` to always run as a background task
-- `effort` — `low`, `medium`, `high`, `max` (Opus 4.6 only)
+- `effort` — `low`, `medium`, `high`, `xhigh`, `max`; the available levels depend on the model
 - `color` — UI color: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, `cyan`
 
 **Tool resolution rules:**
@@ -193,21 +193,24 @@ Model selection by task complexity:
 - `haiku` — quick lookups, simple doc generation, high-volume low-cost tasks
 - `sonnet` — everyday coding, debugging, refactoring, most analysis
 - `opus` — architecture decisions, security audits, complex multi-step reasoning
-- `inherit` — match the parent conversation model (default when omitted)
+- `inherit` — match the parent conversation model
 
-Model resolution order when Claude invokes a subagent:
+Model resolution order when Claude invokes a subagent — the first source that sets a model wins, so an omitted `model`
+field falls through to the last two:
 
-1. `CLAUDE_CODE_SUBAGENT_MODEL` environment variable
-2. Per-invocation `model` parameter from Claude
-3. Subagent definition's `model` frontmatter
-4. Main conversation model
+1. Per-invocation `model` parameter from Claude (a model alias)
+2. Subagent definition's `model` frontmatter, `inherit` included
+3. `CLAUDE_CODE_SUBAGENT_MODEL` environment variable
+4. Main conversation model, or the spawning subagent's model for a nested subagent
 
 ---
 
 ## Writing the System Prompt
 
-The body becomes the subagent's system prompt. The subagent receives **only** this prompt plus basic environment details
-— not Claude Code's full system prompt.
+The body becomes the subagent's system prompt, in place of Claude Code's full system prompt. Beside it and the
+environment details, a subagent starts with the task message, the CLAUDE.md files the main conversation loads, a git
+status snapshot, and the skills named in `skills`. `omitClaudeMd: true` in the frontmatter (Claude Code 2.1.271 and
+later) starts it without the user, project, and local CLAUDE.md files.
 
 Structure that works:
 
@@ -357,7 +360,7 @@ Prefer editing over creating. Match the existing style and voice.
 
 Before using a subagent in production:
 
-- [ ] `name` is lowercase with hyphens
+- [ ] `name` is at most 256 characters, contains no `:`, and does not start with `-`
 - [ ] `description` answers what AND when (routing signal is clear)
 - [ ] `tools` is minimal — only what the task requires
 - [ ] `model` matches task complexity (don't use opus for simple lookups)

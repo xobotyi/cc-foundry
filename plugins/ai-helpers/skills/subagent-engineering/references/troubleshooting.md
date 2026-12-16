@@ -20,7 +20,7 @@ background agents, worktree isolation, and the Agent SDK.
 - **Background agent status unknown** → [Background Agents](#background-agents)
 - **Worktree branch conflict** → [Worktree Isolation](#worktree-isolation)
 - **Worktree agent cannot find the caller's changes** → [Worktree Isolation](#worktree-isolation)
-- **SDK `settingSources` missing** → [Agent SDK](#agent-sdk)
+- **SDK agent loads settings the script never set** → [Agent SDK](#agent-sdk)
 - **Hook not firing** → [Hooks Configuration](#hooks-configuration)
 - **Context exhaustion** → [Context Issues](#context-issues)
 - **Slow / expensive** → [Performance](#performance)
@@ -31,21 +31,23 @@ background agents, worktree isolation, and the Agent SDK.
 
 The agent exists but `@agent-name` returns "agent not found" or similar:
 
-- **File location** — agent file must be in `.claude/agents/` (project-scoped) or `~/.claude/agents/` (global). No other
-  directories are scanned.
+- **File location** — an agent file loads from `.claude/agents/` (project-scoped: the working directory, each parent up
+  to the repository root, and a directory added with `--add-dir`), `~/.claude/agents/` (global), a managed `agents`
+  directory, or an enabled plugin's `agents/` directory. The `--agents` flag defines agents for one session.
 - **File extension** — must be `.md`. Files named `.txt`, `.yaml`, or without extension are ignored.
-- **File name format** — must be lowercase-hyphenated: `code-reviewer.md`, not `CodeReviewer.md` or `code_reviewer.md`.
-  The `@` reference uses the filename without extension.
-- **Frontmatter syntax** — YAML frontmatter must be valid. A single syntax error (missing quote, bad indentation) causes
-  the entire file to be skipped silently.
+- **Name** — identity comes from the frontmatter `name`, not from the filename, and the `@` mention is `@agent-<name>`.
+  Claude Code skips a file whose `name` starts with `-`, contains `:`, or is longer than 256 characters, and writes an
+  error to the debug log.
+- **Frontmatter syntax** — YAML frontmatter must be valid. A single syntax error (missing quote, bad indentation) makes
+  Claude Code skip the entire file and write the parse error to the debug log.
 - **Required fields** — `name` and `description` are required. An agent without `description` will not appear in
   delegation decisions.
 
 Verification steps:
 
-1. Run `ls .claude/agents/` and confirm the file exists with the correct name and extension.
+1. List the directory the agent loads from and confirm the file exists with the `.md` extension.
 2. Open the file and validate frontmatter with a YAML linter or by checking indentation manually.
-3. Confirm `name:` matches the filename stem exactly.
+3. Confirm the `@` mention uses the frontmatter `name:`, which does not have to match the filename.
 
 ---
 
@@ -147,7 +149,7 @@ Cause: no sequential workflow, no explicit completion criteria, no verification 
 
 Fix:
 
-- Add numbered steps marked "complete IN ORDER before returning".
+- Add numbered steps marked "complete in order before returning".
 - Add a completion checklist at the end of the system prompt:
 
   ```text
@@ -319,26 +321,30 @@ Fix:
 
 ## Agent SDK
 
-### `settingSources` missing (most common SDK failure)
+### SDK agent loads settings the script never set
 
-Cause: `ClaudeCodeOptions` constructed without `settingSources`, or set to empty array.
+Cause: the options omit `settingSources`. Omitted, the SDK loads the same filesystem sources as the Claude Code CLI:
+user, project, and local settings, CLAUDE.md files, and the skills, agents, and commands under `.claude/` (Python Agent
+SDK 0.1.53 and later).
 
-Symptom: agent runs with no settings — no tools, no hooks, no model restrictions — or throws a validation error on
-startup.
+Symptom: the agent runs hooks, permission rules, CLAUDE.md instructions, or skills from `~/.claude` or the project's
+`.claude/` that the script never configured.
 
 Fix:
 
-- Always include `settingSources`:
+- Pass the sources the run needs, or an empty array for none:
 
   ```typescript
-  const options: ClaudeCodeOptions = {
-    settingSources: ["user", "project"],
+  const options: Options = {
+    settingSources: [],
     // ...
   };
   ```
 
-- Valid values: `"user"` (loads `~/.claude/settings.json`), `"project"` (loads `.claude/settings.json`), `"enterprise"`.
-- If intentionally empty (fully isolated agent), confirm deliberately — it disables all configured tools and hooks.
+- Valid values: `"user"` (loads `~/.claude/settings.json`), `"project"` (loads `.claude/settings.json`), `"local"`
+  (loads `.claude/settings.local.json`).
+- In the Python SDK, `setting_sources=[]` takes effect from 0.1.60; 0.1.59 and earlier treat it as omitted.
+- A skill, agent, or CLAUDE.md file that fails to load under an explicit list sits in a source the list leaves out.
 
 ### `allowedTools` not including required tools
 
@@ -407,8 +413,9 @@ Fix:
 
 ### Subagent isolated from parent context
 
-This is expected behavior — subagents do not inherit the parent's conversation history. They receive only their system
-prompt and the invocation message.
+This is expected behavior — subagents do not inherit the parent's conversation history. They start with their system
+prompt, the invocation message, the CLAUDE.md files the main conversation loads, a git status snapshot, and their
+preloaded skills.
 
 Fix:
 
