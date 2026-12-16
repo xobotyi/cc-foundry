@@ -7,7 +7,7 @@ deprecation was reversed:
 
 1. **They turn off part of the default system prompt.** You cannot remove default behaviors by adding instructions on
    top of them — CLAUDE.md, `--append-system-prompt`, and hooks are purely additive, so the default coding instructions
-   keep competing with yours. The removal is narrow: one section, and only on classic-prompt models — see
+   keep competing with yours. The removal is narrow: one section, and only on the classic prompt — see
    [`${CLAUDE_SKILL_DIR}/references/coding-instructions.md`].
 2. **The harness reinforces them.** Styles trigger adherence reminders during the conversation; instructions in
    CLAUDE.md or a `UserPromptSubmit` hook need hand-built reinforcement to get the same effect.
@@ -46,7 +46,7 @@ keep-coding-instructions: false
 - **`name`** — display name; defaults to filename (without `.md`) if omitted
 - **`description`** — shown in `/config` picker; make it scannable
 - **`keep-coding-instructions`** — `true` preserves the default `# Doing tasks` section alongside your style
-  instructions; `false` (default) removes it. Inert on lean-prompt models
+  instructions; `false` (default) removes it. Inert on the lean prompt
 - **`force-for-plugin`** — plugin-shipped styles only: auto-applies the style while the plugin is enabled, overriding
   the user's `outputStyle` setting
 
@@ -61,8 +61,7 @@ keep-coding-instructions: false
 ### Manual file creation (primary)
 
 Create a `.md` file directly in one of the storage locations above. The `/output-style:new` scaffolding command was
-removed in v2.1.91 along with `/output-style` — writing the file yourself is the only interactive path. To scaffold a
-draft, ask Claude in-session to write the file, then review and tighten before use.
+removed in v2.1.91. To scaffold a draft, ask Claude in-session to write the file, then review and tighten before use.
 
 ### SDK programmatic creation
 
@@ -95,21 +94,22 @@ model's instruction adherence make them counterproductive.
 
 ### Step 4: Activate and test
 
-Run `/config`, select **Output style**, pick the style. Or set directly in `.claude/settings.local.json`:
+Run `/output-style <style>` (v2.1.269 and later), or run `/config`, select **Output style**, and pick the style. Or set
+directly in `.claude/settings.local.json`:
 
 ```json
 { "outputStyle": "MyStyleName" }
 ```
 
-The style is applied once at session start — it cannot change mid-session. Run `/clear` or start a new session to pick
-up changes.
+A switch applies from the next message (v2.1.251 and later). In the terminal, Claude Code reads style files when it
+starts — restart Claude Code to pick up an edit to the style file.
 
 ### Step 5: Iterate
 
-First verify injection with a canary (the loader silently drops the body on a filename/`name` case mismatch — see
-[`${CLAUDE_SKILL_DIR}/references/spec.md`]). Then test with representative prompts covering normal use and edge cases.
-Adjust instructions where behavior diverges from intent — and prefer deleting an instruction over adding one. Keep the
-file under ~200 lines. Make one change per iteration — multiple changes make debugging impossible.
+First verify injection with a canary (the body can be missing from the system prompt while the picker shows the style
+active — see [`${CLAUDE_SKILL_DIR}/references/spec.md`]). Then test with representative prompts covering normal use and
+edge cases. Adjust instructions where behavior diverges from intent — and prefer deleting an instruction over adding
+one. Keep the file under ~200 lines. Make one change per iteration — multiple changes make debugging impossible.
 
 ### Step 6: Recalibrate per model generation
 
@@ -164,7 +164,7 @@ produces curt, stilted output on complex tasks. Pair the blocklist with a positi
 - **DevOps** — YAML configurations, structured data generation, infrastructure documentation
 
 For all non-coding domain specialists, set `keep-coding-instructions: false` to strip the software engineering
-assumptions that would otherwise contaminate domain-specific advice. Removal only happens on classic-prompt models, so
+assumptions that would otherwise contaminate domain-specific advice. Removal only happens on the classic prompt, so
 the body must still define the domain role positively rather than counting on absence.
 
 ### Interaction Mode
@@ -205,12 +205,13 @@ Learning styles produce longer output tokens by design — this is intentional, 
 
 ## Token Impact
 
-- **`keep-coding-instructions: false`** — drops the `# Doing tasks` section, roughly 2.4 KB (~600 tokens) on
-  classic-prompt models and nothing at all on lean-prompt ones (Opus 4.8, Opus 5, Fable 5). Never choose this value for
+- **`keep-coding-instructions: false`** — drops the `# Doing tasks` section, roughly 2.4 KB (~600 tokens) on the classic
+  prompt and nothing at all on the lean prompt (the default on Opus 4.8, Opus 5, Fable 5). Never choose this value for
   token reasons alone; choose it for scope.
 - **`keep-coding-instructions: true`** — keeps `# Doing tasks` alongside your style body
 - **Prompt caching** — after the first request in a session, the system prompt (including the output style) is cached,
-  reducing latency and cost for subsequent requests. Since the style is fixed per session, the cache hit rate is high.
+  reducing latency and cost for subsequent requests. A mid-session style switch arrives as a message in the
+  conversation, so the cached system prompt stays valid.
 - **Explanatory / verbose styles** — produce longer output tokens by design. Learning and educational styles are the
   highest token consumers. Factor this into cost estimates.
 
@@ -220,7 +221,8 @@ Learning styles produce longer output tokens by design — this is intentional, 
 - **`--append-system-prompt`** — appends to the system prompt; preserves default coding behavior
 - **Output styles** — remove default prompt sections and append their own, with harness-reinforced adherence; fullest
   file-based control over role and register
-- **Subagents** — separate invocations with their own tools/model; output styles affect the main loop only
+- **Subagents** — separate invocations with their own tools/model; output styles apply to the main conversation and to a
+  fork, not to other subagents
 - **Skills** — invoked on-demand for specific workflows; output styles are always-on once selected
 
 Detailed comparison table with persistence and scope dimensions: see [`${CLAUDE_SKILL_DIR}/references/spec.md`] under
@@ -240,9 +242,9 @@ framing, scope discipline, comment policy, UI verification. Users who create a t
 lose that discipline without meaning to. Fix: set `keep-coding-instructions: true` for any style that should augment
 coding behavior rather than replace it.
 
-**Assuming removal happened** — on lean-prompt models (Opus 4.8, Opus 5, Fable 5) the flag is inert, so a non-coding
-style cannot rely on removal to suppress engineering reflexes. Fix: state the domain switch positively in the body, and
-test the style on both a classic-prompt model (Sonnet 5) and a lean-prompt one.
+**Assuming removal happened** — on the lean prompt (the default on Opus 4.8, Opus 5, Fable 5) the flag is inert, so a
+non-coding style cannot rely on removal to suppress engineering reflexes. Fix: state the domain switch positively in the
+body, and test the style on both a classic-prompt model (Sonnet 5) and a lean-prompt one.
 
 **Instructions too vague** — "Be professional" is underspecified — two readers would imagine different behaviors. Fix:
 list concrete behaviors ("never use emoji", "always give verdict before rationale", "no hedging phrases") rather than

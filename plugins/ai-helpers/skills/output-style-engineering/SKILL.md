@@ -54,9 +54,10 @@ through the SDK.
   without meaning to.
 - **It removes no safety or tone guidance.** Destructive-action caution and the conciseness rules sit in sections no
   style touches, so `false` is never the way to reach them.
-- **It is inert on lean-prompt models.** Opus 4.8, Opus 5, and Fable 5 never receive `# Doing tasks`, while Sonnet 5 and
-  Haiku still get the classic prompt. A non-coding style must carry its own domain switch in the body rather than rely
-  on removal, and stays unverified until it is tested on both paths.
+- **It is inert on the lean prompt.** Opus 4.8, Opus 5, and Fable 5 receive `# Doing tasks` only when
+  `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT` is falsy (`0`, `false`, `no`, `off`), while Sonnet 5 and Haiku get the classic
+  prompt by default. A non-coding style must carry its own domain switch in the body rather than rely on removal, and
+  stays unverified until it is tested on both paths.
 - **Under `true`, the body states deltas only.** A body that restates scope discipline or comment policy duplicates the
   section it just kept. Own those rules under `false`, or state nothing about them under `true`.
 
@@ -67,9 +68,9 @@ body may duplicate the gated section, or when the flag's effect on a specific mo
 ## Verify injection before editing the body
 
 - **Injection can fail silently while the picker still shows the style active.** Add a marker rule, run
-  `claude -p "say ok"` — a fresh session, because the style is fixed at session start — confirm the marker fires, then
-  remove it. Until the canary passes, the body being edited is not in the prompt and no behavioral result means
-  anything.
+  `claude -p "say ok"` — a fresh process, because Claude Code reads style files when it starts — confirm the marker
+  fires, then remove it. Until the canary passes, the body being edited is not in the prompt and no behavioral result
+  means anything.
 
 The file skeleton, the creation workflow, and the four style patterns — direct professional, domain specialist,
 interaction mode, learning — with the `keep-coding-instructions` value each one needs:

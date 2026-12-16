@@ -15,6 +15,7 @@ score, and improvement notes.
 ---
 name: Direct Professional
 description: Terse, professional responses without filler, openers, or trailing summaries
+keep-coding-instructions: true
 ---
 
 You are a professional technical collaborator. Respond with precision and brevity.
@@ -349,7 +350,7 @@ technical product where jargon is necessary).
 - **Direct Professional** — strongest for eliminating sycophancy; over-application is the main risk on current models
   (curt output where depth is wanted). Pair phrase blocklists with a positive register description and depth scaling.
 - **Domain Specialist** — scope boundary scripts are essential; `keep-coding-instructions: false` strips the engineering
-  assumptions that contaminate domain advice on classic-prompt models, and does nothing on lean-prompt ones, so the body
+  assumptions that contaminate domain advice on the classic prompt, and does nothing on the lean prompt, so the body
   must define the domain role rather than rely on removal. Works for both technical (security auditor) and non-technical
   (business analyst, content strategist) domains.
 - **Interaction Mode** — turn structure must be explicit; include an override escape hatch for when users want to bypass

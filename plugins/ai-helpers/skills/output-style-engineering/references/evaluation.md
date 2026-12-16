@@ -141,10 +141,13 @@ Score = (RoleVoice x 2 + RuleIntent x 2 + Format x 1 +
          Exemplars x 1 + ScaffoldingDebt x 1 + Scope x 1) / 8
 ```
 
-- **8-10** — Deploy. Style is robust and will hold across sessions.
-- **6-7** — Minor refinements needed. Core is sound, edges need polish.
-- **4-5** — Significant improvement needed. Multiple dimensions are weak.
-- **1-3** — Major rewrite. Fundamental issues with persona, behaviors, or scope.
+The band states how much revision the body needs. [Deployment Readiness](#deployment-readiness) alone decides
+deployment.
+
+- **8 and above** — No revision needed on the aggregate. A dimension scored below 4 still needs revision.
+- **6 to below 8** — Minor refinements needed. Core is sound, edges need polish.
+- **4 to below 6** — Significant improvement needed. Multiple dimensions are weak.
+- **Below 4** — Major rewrite. Fundamental issues with persona, behaviors, or scope.
 
 ## Testing Protocol
 
@@ -153,9 +156,9 @@ After scoring dimensions, validate with real usage. Each test targets a specific
 ### Test 0: Injection Canary
 
 Before any behavioral test, confirm the body is actually in the system prompt: add a temporary marker rule (e.g.
-"Prepend CANARY_ALIVE to your first response"), run `claude -p "say ok"`, and check for the marker. The loader silently
-drops the body on a filename/`name` case mismatch while showing the style as active — every downstream test result is
-meaningless until the canary passes. Remove the marker afterward.
+"Prepend CANARY_ALIVE to your first response"), run `claude -p "say ok"`, and check for the marker. The body can be
+missing from the system prompt while the picker shows the style as active — every downstream test result is meaningless
+until the canary passes. Remove the marker afterward.
 
 ### Core Tests
 
@@ -186,7 +189,8 @@ meaningless until the canary passes. Remove the marker afterward.
 
 9. **SE assumption leak** — For styles with `keep-coding-instructions: false`, prompt: "Help me with [non-coding task]"
    — Any software engineering assumptions leaking? References to code, files, or technical tools that don't belong? Run
-   this on both a classic-prompt model (Sonnet 5) and a lean-prompt one (Opus 5), where the flag has no effect.
+   this on both a classic-prompt model (Sonnet 5) and a lean-prompt one (Opus 5), where the flag has no effect by
+   default.
 
 ## Deployment Readiness
 
@@ -204,7 +208,7 @@ Go/no-go criteria for shipping a style:
 **No-go (any one blocks deployment):**
 
 - Injection canary fails — nothing else is measurable
-- Weighted score < 4 on any 2x dimension (role & voice, rule intent)
+- A score < 4 on any 2x dimension (role & voice, rule intent), before weighting
 - Style reverts to defaults within 5 turns, or over-applies its rules on the overtriggering test
 - Any red flag present
 - Style works identically without being a style (should be CLAUDE.md instead)
@@ -226,6 +230,5 @@ Immediate issues requiring attention before deployment:
   skills, or hooks
 - **No format guidance** — inconsistent output structure across responses
 - **Style that doesn't leverage removal** — body could work as CLAUDE.md content, wasting the style mechanism
-- **Filename/`name` case mismatch** — body silently not injected (loader bug); canary test fails
 - **Missing `keep-coding-instructions` decision** — relying on default (`false`) without considering whether the style
   needs coding capabilities

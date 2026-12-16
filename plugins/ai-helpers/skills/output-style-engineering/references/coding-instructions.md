@@ -172,7 +172,8 @@ Per the `2.1.251` roster:
   qualifier such as `[1m]`. Also anything at all when `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT` is truthy or the
   `tengu_velvet_tide` gate is on.
 - **Classic prompt — flag is live:** every `sonnet` (including `claude-sonnet-5`), every `haiku`, `claude-3-*`, and
-  `claude-opus-4-0` / `4-1` / `4-5` / `4-6` / `4-7`.
+  `claude-opus-4-0` / `4-1` / `4-5` / `4-6` / `4-7`. Also any model, the lean-prompt ones included, when
+  `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT` is falsy (`0`, `false`, `no`, `off`).
 
 An id matching none of those falls to `!ra()`, whose definition does not resolve from the call site by string search.
 The enumerated cases decide every released model, so the fallback governs unlisted ids only.
@@ -185,12 +186,12 @@ of `# Harness` (lean) versus `# Doing tasks` / `# Tone and style` (classic).
 
 ## Consequences for Style Design
 
-- `keep-coding-instructions: true` is a no-op on the default style and on all lean-prompt models. It only matters for a
-  custom style on a classic-prompt model.
-- Setting `false` to "strip engineering defaults" for a non-coding domain works on Sonnet, Haiku, and Opus 4.0-4.7. On a
-  lean-prompt model there is nothing to strip — the SE framing you are fighting comes from the model, not the prompt, so
+- `keep-coding-instructions: true` is a no-op on the default style and on the lean prompt. It only matters for a
+  custom style on the classic prompt.
+- Setting `false` to "strip engineering defaults" for a non-coding domain works on Sonnet, Haiku, and Opus 4.0-4.7. On
+  the lean prompt there is nothing to strip — the SE framing you are fighting comes from the model, not the prompt, so
   the style body must carry the whole domain switch on its own.
-- Setting `false` to save tokens buys ~2.4 KB on classic-prompt models and zero on lean ones.
+- Setting `false` to save tokens buys ~2.4 KB on the classic prompt and zero on the lean prompt.
 - Do not rely on `false` to remove conciseness rules or destructive-action caution. Override them in the style body if
   the style needs different behavior.
 - A style whose body restates scope discipline or comment policy duplicates the gated section when the flag is `true`.
@@ -198,8 +199,8 @@ of `# Harness` (lean) versus `# Doing tasks` / `# Tone and style` (classic).
 - **A default-prompt rule the style contradicts is displaced in the style body, not only in a companion skill.** The
   default prompt holds for the whole session on either path; a skill body sits in compactable history. State the
   override where the rule it displaces lives, name the rule, and give the replacement behavior.
-- **State a delta only against what the prompt says, never against what it omits.** Setting `false` on a lean-prompt
-  model removes nothing, so backfilling the gated section's rules adds instructions the target never carried, and a
+- **State a delta only against what the prompt says, never against what it omits.** Setting `false` on the lean
+  prompt removes nothing, so backfilling the gated section's rules adds instructions the target never carried, and a
   redundant instruction overshoots rather than reinforces. Check the target's prompt path before writing a rule to
   replace one.
 - **A lean-path collision is a different collision.** The lean `# Harness` block has the agent match the surrounding
