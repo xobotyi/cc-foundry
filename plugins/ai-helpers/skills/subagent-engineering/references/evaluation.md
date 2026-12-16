@@ -204,24 +204,28 @@ Create 10–20 cases covering:
 Store test cases as markdown files with:
 
 - **Input** — the request
-- **Expected output** — structure, key content, or exact text
+- **Expected output** — structure and key content; exact text only where the exact form is the contract, such as a fixed
+  token or a line another program parses
 - **Expected behavior** — completes / declines / delegates
 
 ### A/B testing between versions
 
 When iterating on a prompt:
 
-1. Run the full test suite on version A; record dimension scores
+1. Run the full test suite on version A several times; record each case's pass rate and the dimension scores
 2. Apply the change to get version B
-3. Run the same suite on version B
+3. Run the same suite on version B the same number of times
 4. Compare per-dimension deltas — a gain in one dimension should not cause regression in another
 
-Accept the change only if the weighted score improves or holds, with no dimension dropping more than 0.5 points.
+Accept the change only if the weighted score improves or holds across the runs, with no dimension dropping more than 0.5
+points. One run of each version decides nothing, because model output varies between runs. The `skill-engineering`
+skill's evaluation protocol sets the run count.
 
 ### Regression detection
 
-Run the test suite after any system prompt change, tool list change, or model change. Flag any case that was passing and
-now fails — this is a regression, not just a score change.
+Run the test suite after any system prompt change, tool list change, or model change. A case has regressed when a rerun
+confirms that its pass rate fell. One failed run of a case that passed before is the reason to rerun it, not a
+regression.
 
 ---
 
