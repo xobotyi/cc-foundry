@@ -180,7 +180,8 @@ Version the evaluation across **task, skill version, host version, and model**. 
   should-not-trigger prompts for description tuning. Its trigger runner (`scripts/run_eval.py`, in the copy of
   2026-10-28) builds the test skill from `description` alone, so a trigger kept in `when_to_use` is never tested, and it
   counts a run as triggered only when loading the skill is the first tool call of the run.
-- **`claude plugin eval`** — a non-interactive harness with a with-without ablation arm exists in the CLI but is gated
-  behind early access, so it may report `plugin eval is currently in early access` instead of running.
+- **`claude plugin eval`** — a non-interactive harness, in Claude Code v2.1.269 and later. It runs each case with the
+  plugin and again with no plugin loaded, and reports the difference. A build that answers
+  `plugin eval is currently in early access` predates the command: run `claude update`.
 
 Before reaching for a custom harness, exhaust these. A hand-rolled probe duplicates them and has to be maintained.

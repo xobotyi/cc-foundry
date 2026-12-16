@@ -8,9 +8,10 @@ the lookup layer for that behavior. The portable contract lives in [`portability
 All fields are optional in Claude Code. Only `description` is recommended. Six of these travel outside Claude Code; the
 rest do not — see [`portability.md`](portability.md).
 
-- **`name`** — display name in skill listings. Defaults to the directory name. For a plugin skill it sets the last
+- **`name`** — command name shown in the `/` menu. Defaults to the directory name. For a plugin skill it sets the last
   segment of the command.
-- **`description`** — what the skill does and when to use it. Falls back to the first markdown paragraph when absent.
+- **`description`** — what the skill does and when to use it. Falls back to the first non-empty line of the body when
+  absent.
 - **`when_to_use`** — extra routing context: trigger phrases, example requests. Appended to `description` in the listing
   and counted against the same cap.
 - **`argument-hint`** — autocomplete hint, e.g. `[issue-number]` or `[filename] [format]`.
@@ -24,8 +25,9 @@ rest do not — see [`portability.md`](portability.md).
 - **`allowed-tools`** — tools usable without a permission prompt during the invoking turn. Grants; never restricts.
 - **`disallowed-tools`** — tools removed from the pool while the skill is active. Cannot remove `EndConversation` while
   any other tool remains.
-- **`model`** — model for the rest of the current turn, not saved to settings. Accepts `/model` values or `inherit`.
-  With `context: fork` it sets the forked subagent's model instead.
+- **`model`** — model for the turn when the user runs the skill with `/name`, not saved to settings. Accepts `/model`
+  values or `inherit`. When Claude invokes the skill, the session keeps its model; plan mode, auto mode, and model
+  restrictions can keep it too. With `context: fork` it sets the forked subagent's model instead.
 - **`effort`** — `low`, `medium`, `high`, `xhigh`, `max`, subject to the model. Overrides session effort while active.
 - **`context`** — `fork` runs the skill in a forked subagent.
 - **`agent`** — subagent type when `context: fork` is set. Defaults to `general-purpose`.
@@ -33,7 +35,8 @@ rest do not — see [`portability.md`](portability.md).
   Requires v2.1.218 or later.
 - **`hooks`** — hooks registered when the skill is invoked, kept for the rest of the session.
 - **`paths`** — glob patterns that gate automatic activation to work touching matching files.
-- **`shell`** — `bash` (default) or `powershell`, for `` !`command` `` execution.
+- **`shell`** — `bash` or `powershell`, for `` !`command` `` execution. Defaults to `bash`, or to `powershell` on
+  Windows without Git Bash.
 - **`metadata`** — free-form YAML map for author-owned tooling. Claude Code does not act on it and drops a non-map
   value.
 - **`license`**, **`compatibility`** — accepted from the spec, not acted on.
@@ -129,7 +132,7 @@ Failure semantics are fail-closed and worth knowing before relying on this:
   `Shell command failed for pattern "..."`.
 - Any non-zero exit fails, except exit 1 from search and comparison commands. Append `|| true` to anything else that
   legitimately exits non-zero.
-- **Injected commands never prompt.** A permission check that would ask aborts the invocation:
+- **Injected commands never prompt.** Outside auto mode, a permission check that would ask aborts the invocation:
   `Shell command permission check failed for pattern "..."`. Pre-approve with `allowed-tools`; a matching ask or deny
   rule still aborts.
 - `shell: bash` with no bash available fails before any command runs.
@@ -150,9 +153,9 @@ agents.
 
 ## Command names and precedence
 
-Personal and project skills take the command from the **directory name**; `name` is only a display label. Plugin skills
-take the last command segment from `name`, namespaced by plugin: `my-plugin/skills/review/` with `name: fancy` becomes
-`/my-plugin:fancy`.
+In a personal or project skill, `name` sets the command unless another command uses that name, and the **directory
+name** also invokes the skill. Plugin skills take the last command segment from `name`, namespaced by plugin:
+`my-plugin/skills/review/` with `name: fancy` becomes `/my-plugin:fancy`.
 
 - Collisions resolve **enterprise > personal > project**, and any of those overrides a bundled skill of the same name.
 - A skill beats a `.claude/commands/` file with the same command name.
@@ -190,8 +193,8 @@ the session, but plugin `hooks/`, `.mcp.json`, `agents/`, and `output-styles/` n
 
 ## Diagnostics beyond the description
 
-**A skill the model never mentions.** Confirm the file is at a discovered location, that `name` matches the directory,
-that the frontmatter has a closing `---`, and that the name breaks none of the character rules. Malformed frontmatter
+**A skill the model never mentions.** Confirm the file is at a discovered location, that the frontmatter has a closing
+`---`, and that the name breaks none of the character rules. Malformed frontmatter
 loads the body with empty metadata, so `/name` keeps working while automatic routing never fires. `--debug` shows the
 parse error; `claude plugin validate <dir>` finds the file.
 
