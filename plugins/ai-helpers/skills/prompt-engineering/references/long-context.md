@@ -6,8 +6,8 @@ problem is stated at the end.
 ## Nominal context is not usable context
 
 A stated window size is a true claim about what the API accepts and a misleading shorthand for what the model can use.
-Effective capacity runs well below the advertised number, and degradation is not graceful — quality holds, then falls
-off rather than sloping down.
+Effective capacity runs well below the advertised number, and quality declines progressively as input grows — more
+steeply for reasoning over the material than for retrieving from it.
 
 Two consequences that change how you write:
 
