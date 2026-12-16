@@ -82,9 +82,8 @@ rules.
 **Organize each concept** as a one-or-two-line framing, then declarative rules, then an inline example only where the
 example is shorter than three lines.
 
-> **Deliberately not carried over from the earlier version of this skill:** the guidance that knowledge skills "often
-> exceed 500 lines — acceptable when all content is behavioral", and that a 700-line skill beats a 400-line one. Defect
-> density rises continuously with size, and compaction preserves only the first 5,000 tokens of a skill, so the tail of
+> **A knowledge skill does not grow past the durable window, however behavioral its content.** Defect density rises
+> continuously with size, and Claude Code's compaction preserves only the first 5,000 tokens of a skill, so the tail of
 > a long body is not durable regardless of how behavioral it is. Split instead, and accept that a reference may go
 > unread — that is a load-condition problem, not a reason to inline everything.
 
