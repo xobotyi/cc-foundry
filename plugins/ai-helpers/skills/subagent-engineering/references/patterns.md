@@ -116,7 +116,7 @@ Lead agent breaks down work and assigns to specialized workers. Workers have nar
 ```text
 orchestrator
 ├── code-reviewer (Read, Grep, Glob only)
-├── security-auditor (Read, Grep, Glob, plan mode)
+├── security-auditor (Read, Grep, Glob only)
 └── test-runner (Bash, Read)
 ```
 
@@ -244,7 +244,8 @@ Fix the auth thing we discussed.
 
 **Team anti-patterns:**
 
-- Too many teammates — 2-4 is typical; beyond 6 rarely helps, just burns quota
+- Too many teammates — start with 3-5 for most workflows; add more only when the work benefits from teammates working
+  simultaneously, because token cost and coordination overhead grow with each one
 - Tasks too small — overhead of spawning a teammate exceeds the work; batch related tasks
 - Tasks too large — if a task exceeds a teammate's context, it fails silently; decompose
 - Missing dependencies — two teammates modifying the same files without `blockedBy` causes conflicts or overwrites
@@ -373,23 +374,28 @@ for await (const message of query({
 
 **Key SDK options:**
 
-- `allowedTools` — restrict which tools the agent can use
-- `permissionMode: "bypassPermissions"` — skip all permission prompts (headless CI/CD)
-- `settingSources: ["user", "project"]` — required to load Skills, CLAUDE.md, and project config from the filesystem;
-  omitted by default
+- `allowedTools` — pre-approves the listed tools. An unlisted tool stays available: a call to it that needs approval
+  falls through to the permission mode, and `bypassPermissions` approves it unless it is an action no mode auto-approves
+- `permissionMode: "dontAsk"` — pair with `allowedTools` for unattended CI/CD: the listed tools run and every call that
+  would prompt is denied
+- `permissionMode: "bypassPermissions"` — skips permission prompts; only for a run inside a container, a VM, or the
+  sandbox runtime
+- `settingSources` — narrows which filesystem settings load. Omitted, the SDK loads user, project, and local settings,
+  CLAUDE.md, and the skills, agents, and commands under `.claude/` (Python Agent SDK 0.1.53 and later); `[]` loads none
+  of them (Python Agent SDK 0.1.60 and later)
 - `agents` — define custom subagents programmatically
 - `mcpServers` — attach MCP servers for the session
 - `resume` — continue a previous session by session ID
 - `cwd` — set the working directory
 
-**Skills in the SDK:** Skills must be filesystem artifacts (`SKILL.md` files). They are NOT loaded by default — you must
-set `settingSources: ["user", "project"]` explicitly. Without this, even if `"Skill"` is in `allowedTools`, skills won't
-be discovered.
+**Skills in the SDK:** Skills must be filesystem artifacts (`SKILL.md` files), discovered through the sources
+`settingSources` loads. An explicit `settingSources` list that leaves out the source holding a skill hides that skill,
+even if `"Skill"` is in `allowedTools`.
 
 ```python
 options = ClaudeAgentOptions(
     cwd="/path/to/project",
-    setting_sources=["user", "project"],  # required for skills
+    setting_sources=["user", "project"],  # narrows the load; omit it to load user, project, and local
     allowed_tools=["Skill", "Read", "Write", "Bash"],
 )
 ```
@@ -434,14 +440,11 @@ name: codebase-explorer
 description: >
   Explores and explains codebase structure. Use for understanding code,
   finding files, or answering questions about the codebase. NEVER modifies files.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob
 model: haiku
-permissionMode: plan
 ---
 
-=== READ-ONLY MODE ===
-You are STRICTLY PROHIBITED from creating or modifying files.
-Search and analyze only.
+Search and analyze only. The tool allowlist grants no tool that creates or modifies files.
 
 When invoked:
 1. Identify what the user needs to understand
@@ -476,7 +479,7 @@ Areas of expertise:
 - VACUUM, autovacuum tuning
 ```
 
-### Code Reviewer (Read-Only)
+### Code Reviewer
 
 ```yaml
 ---
@@ -562,10 +565,9 @@ description: >
   API endpoints, or data handling code. Does NOT modify files.
 tools: Read, Grep, Glob
 model: opus
-permissionMode: plan
 ---
 
-=== READ-ONLY MODE — REPORT FINDINGS ONLY ===
+Audit the code and report findings. The tool allowlist grants no tool that modifies files.
 
 Security checklist:
 - [ ] Authentication/authorization flaws
@@ -595,12 +597,15 @@ Calibration:
 
 ### Database Query Validator (Hook-Gated)
 
+The hook filters command text: it blocks a command that contains a common SQL write keyword and lets other writes
+through, such as a write inside a script file the command runs. Connect with a read-only database user. That user is the
+boundary; the hook is a backstop.
+
 ```yaml
 ---
 name: db-reader
 description: >
   Execute read-only database queries for analysis and reporting.
-  Cannot modify data — INSERT, UPDATE, DELETE are blocked.
 tools: Bash
 hooks:
   PreToolUse:
@@ -610,7 +615,7 @@ hooks:
           command: "./scripts/validate-readonly-query.sh"
 ---
 
-You are a database analyst with READ-ONLY access.
+You are a database analyst. The database connection uses a read-only user.
 
 When asked to analyze data:
 1. Identify which tables contain relevant data
@@ -625,7 +630,8 @@ Hook script (`./scripts/validate-readonly-query.sh`):
 ```bash
 #!/bin/bash
 INPUT=$(cat)
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
+# Exit 2 if jq cannot read the input, so an unreadable input blocks the call.
+COMMAND=$(echo "$INPUT" | jq -er '.tool_input.command // ""') || { echo "Blocked: can't read hook input" >&2; exit 2; }
 
 if echo "$COMMAND" | grep -iE '\b(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|REPLACE|MERGE)\b' > /dev/null; then
   echo "Blocked: Write operations not allowed. Use SELECT queries only." >&2
@@ -687,14 +693,15 @@ condition.
 **Execution in description** — Steps belong in the body, not the description. The description is a routing signal;
 Claude reads it to decide _whether_ to delegate, not _how_ to execute.
 
-**Over-scoped tools** — Granting Write/Edit to read-only reviewers. Use `permissionMode: plan` or an explicit `tools`
-allowlist to enforce read-only access.
+**Over-scoped tools** — Granting Write/Edit to read-only reviewers. Enforce read-only access with an explicit `tools`
+allowlist that leaves out Write, Edit, and Bash; Bash can write. `permissionMode: plan` does not enforce it: a parent in
+`bypassPermissions`, `acceptEdits`, or `auto` ignores the field, and so does a plugin-bundled agent.
 
 **No output format** — Agent returns inconsistent, unparseable results. Specify output structure in the body: section
 headers, severity levels, file:line format.
 
 **Context hogging** — Agent reads entire codebase for simple queries. Scope the investigation in the prompt or use the
-built-in Explore subagent (Haiku, read-only) for targeted lookups.
+built-in Explore subagent (read-only, on the parent conversation's model) for targeted lookups.
 
 **Verbose SendMessage in teams** — 2000-token messages injected into every teammate's context degrades reasoning. Keep
 teammate messages under ~500 tokens.
@@ -702,5 +709,6 @@ teammate messages under ~500 tokens.
 **Missing blockedBy in teams** — Two teammates modifying overlapping files without declared dependencies causes
 conflicts. Use `blockedBy` when task B consumes task A's output.
 
-**Nested subagents** — Subagents cannot spawn other subagents. Use Skills or chain subagents from the main conversation
-instead.
+**Unintended nested subagents** — A subagent whose tools include `Agent` can spawn subagents of its own, up to three
+layers below the main conversation by default. Omit `Agent` from `tools`, or add it to `disallowedTools`, for an agent
+that must not delegate.
