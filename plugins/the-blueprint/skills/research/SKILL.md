@@ -99,7 +99,7 @@ applies.
 13. Ask every teammate to shut down, by name. A teammate can reject a shutdown request with an explanation — if one
     does, resolve what it reports before continuing.
 
-    There is no team cleanup step. The session's team directories are removed when the session ends.
+    There is no team cleanup step. Claude Code removes the team config directory when the lead's session exits normally.
 
 ### Transition
 
