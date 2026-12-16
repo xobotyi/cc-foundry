@@ -93,8 +93,9 @@ directory to dodge a path restriction, rephrasing to dodge a wording rule. Anyth
 permissions, sandbox configuration, or a hook. CLAUDE.md states working defaults.
 
 **Where the record goes instead.** Past work → commit messages and the tracker. A lesson from one incident → memory,
-promoted to a CLAUDE.md rule only on recurrence. A decision → one present-tense rule here, with any why longer than a
-clause moved to an ADR the rule links to.
+promoted to the layer the routing above picks when it recurs. It is promoted at once when the user stated it as a rule,
+or when it is a fact about how the repository works that every collaborator needs. A decision → one present-tense rule
+here, with any why longer than a clause moved to an ADR the rule links to.
 
 ## What Belongs in CLAUDE.md
 
