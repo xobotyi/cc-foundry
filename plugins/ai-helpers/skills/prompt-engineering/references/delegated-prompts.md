@@ -38,8 +38,9 @@ Ordered by how often they appear in practice.
   until output quality moves for no apparent reason.
 
 - **Over-instruction** — the same damping trap as anywhere else. A subagent is a model, and every rule about not
-  supervising a competent model applies inside the delegated prompt too. Verification scaffolding, thoroughness nudges,
-  and progress-narration requirements cost the same here as in a system prompt.
+  supervising a competent model applies inside the delegated prompt too. Verification scaffolding for a receiving model
+  whose guidance says it verifies its work unprompted, thoroughness nudges, and progress-narration requirements cost the
+  same here as in a system prompt.
 
 - **Unsanitized interpolation** — user-supplied content spliced into a generated prompt without treatment. The receiver
   cannot distinguish your instructions from text that arrived in a variable.
