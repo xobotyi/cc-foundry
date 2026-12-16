@@ -72,7 +72,8 @@ Re-run the failing prompt. If fixed, run the full testing protocol (see evaluati
 
 Symptom → Root cause → Fix pattern:
 
-- **Style has no effect at all** — body not injected (case mismatch) → canary test, fix filename/`name` parity
+- **Style has no effect at all** — body not injected → canary test; confirm the `outputStyle` value matches the style's
+  `name` in letter case
 - **Reverts to sycophantic tone** — register underspecified → enumerate the specific phrases to ban AND describe the
   target opener positively; generic "don't be sycophantic" is too abstract
 - **Rule over-applies / output stilted or curt** — MUST/CRITICAL/"always" emphasis overtriggers → dial back to plain
@@ -89,8 +90,8 @@ Symptom → Root cause → Fix pattern:
   pair only if that fails in session
 - **Ignores some rules** — rule saturation → consolidate overlapping rules, delete rules that don't change output
 - **SE assumptions leak into non-coding style** — `keep-coding-instructions` not `false`, or body doesn't supply domain
-  context → set the flag and define the domain role. On lean-prompt models (Opus 4.8, Opus 5, Fable 5) the flag changes
-  nothing, so the body carries the whole switch
+  context → set the flag and define the domain role. On the lean prompt (the default on Opus 4.8, Opus 5, Fable 5) the
+  flag changes nothing, so the body carries the whole switch
 
 ## Common Fixes
 

@@ -29,8 +29,9 @@ You are an interactive CLI tool that helps users with software engineering tasks
 - **`description`** — One-line description shown in the `/config` picker. Optional but strongly recommended.
 - **`keep-coding-instructions`** — Boolean. When `true`, preserves the `# Doing tasks` section of the default system
   prompt (SE task framing, change scoping, comment policy, UI verification). Default: `false`. Every built-in style
-  except Default — `Proactive`, `Concise`, `Explanatory`, `Learning` — sets it `true` in code. No effect on lean-prompt
-  models, which never receive the section — see [`coding-instructions.md`](coding-instructions.md) for the verbatim text
+  except Default — `Proactive`, `Concise`, `Explanatory`, `Learning` — sets it `true` in code. No effect on the lean
+  prompt, which omits the section; lean-prompt models receive the section only when `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`
+  is falsy (`0`, `false`, `no`, `off`) — see [`coding-instructions.md`](coding-instructions.md) for the verbatim text
   and the affected model list.
 - **`force-for-plugin`** — Boolean. Plugin-shipped styles only: applies the style automatically whenever the plugin is
   enabled, without the user selecting it. Overrides the user's `outputStyle` setting; if multiple enabled plugins set
@@ -89,11 +90,11 @@ Project-level styles shadow user-level styles with the same name. Plugins can sh
 
 ### Interactive session
 
-Run `/config`, select **Output style**, pick from the list. Saved to `.claude/settings.local.json`.
+Run `/config`, select **Output style**, pick from the list. Or run `/output-style <style>` (v2.1.269 and later); with
+no argument the command lists the styles and marks the active one. Both save the choice to
+`.claude/settings.local.json`.
 
-The standalone `/output-style` command was deprecated in v2.1.73 and removed in v2.1.91; its `/output-style:new`
-scaffolding companion is gone with it. `/config` and the `outputStyle` setting are the only activation paths — create
-style files manually.
+The `/output-style:new` scaffolding command was removed in v2.1.91 — create style files manually.
 
 ### settings.json
 
@@ -113,10 +114,11 @@ equivalent to an output style — it is additive, not substitutive.
 
 ## Session Timing and Reminders
 
-The output style is baked into the system prompt at session start. Changes to the style file or `outputStyle` setting
-take effect after `/clear` or a new session — not mid-conversation. Changing the style mid-session neither applies nor
-invalidates the prompt cache: Claude keeps using the style loaded at session start. This keeps the system prompt stable
-within a session so prompt caching can reduce latency and cost.
+A switch of the active style — through `/output-style`, `/config`, or the `outputStyle` setting — applies from the next
+message (v2.1.251 and later; before v2.1.251 it applied only after `/clear` or a new session). Claude Code delivers the
+switched style's instructions as a message in the conversation, so that request reads the system prompt and the earlier
+conversation from the prompt cache. In the terminal, Claude Code reads style files when it starts, so a style file
+created or edited during a session takes effect after a restart of Claude Code.
 
 All output styles trigger reminders during the conversation, reinforcing adherence to the style instructions. This
 harness-level mechanism is one of the two reasons styles outperform additive alternatives (the other: removing default
@@ -142,10 +144,10 @@ session.
 
 When multiple settings files define `outputStyle`, Claude Code resolves by scope precedence (highest wins):
 
-1. `.claude/settings.local.json` (local project, gitignored — set by `/config` interactively)
-2. `.claude/settings.json` (project-level, committed)
-3. `~/.claude/settings.json` (user-level)
-4. Managed/enterprise settings (lowest)
+1. Managed settings
+2. `.claude/settings.local.json` (local project, gitignored — set by `/config` interactively)
+3. `.claude/settings.json` (project-level, committed)
+4. `~/.claude/settings.json` (user-level)
 
 ## Built-in Styles Catalog
 
