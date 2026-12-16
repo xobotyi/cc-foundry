@@ -66,10 +66,10 @@ Agent teams: !`echo ${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-disabled}`
 Research proceeds in **waves**. A wave is a set of teammates dispatched together. Never start a new wave while the
 current one is still running.
 
-6. Wait until **all** teammates in the current wave have sent their findings. A teammate's idle notification carries no
-   output — going idle is not a finding. The wave is in only when every question has an answer by `SendMessage` or an
-   explicit "not determinable from files". If a teammate went idle with questions unanswered, message it by name and ask
-   for the missing findings.
+6. Wait until **all** teammates in the current wave have sent their findings. A finding reaches the lead by
+   `SendMessage` or in the teammate's final answer, which the idle notification carries in Claude Code 2.1.251 and
+   later. The wave is in only when every question has a finding or an explicit "not determinable from files". If a
+   teammate went idle with questions unanswered, message it by name and ask for the missing findings.
 7. Once the wave is fully in, evaluate:
    - Are any questions still unanswered or have only partial answers?
    - Did any finding reveal a new scope or codebase area that wasn't initially identified?
@@ -265,7 +265,8 @@ removing this change what the teammate looks for?_ If yes, it's intent. If no, i
   bias the investigation.
 - **You are sole author of research.md.** No teammate writes to any file.
 - **research.md contains factual observations with file references** — interpretation belongs in the alignment stage.
-- **An idle teammate is not a finished teammate.** The idle notification carries no output. Count a scope answered only
-  when its findings arrived by `SendMessage`.
+- **An idle teammate is not a finished teammate.** A finding reaches the lead by `SendMessage` or in the teammate's
+  final answer, which the idle notification carries in Claude Code 2.1.251 and later. Count a scope answered only when a
+  finding reached the lead for each of its questions.
 - **Batch by wave, not by urgency.** A follow-up question that seems urgent may already be under investigation by a
   sibling teammate. Wait for the full wave before deciding what's still unanswered.
