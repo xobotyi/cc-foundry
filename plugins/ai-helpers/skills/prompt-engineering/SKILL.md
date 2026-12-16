@@ -115,9 +115,10 @@ carries U-shaped attention, instruction drift, constraint overload, and the decl
 Parameter names, enums, constraints, and tool descriptions. This is prompt text: the model reads it to decide what a
 tool is for and how to call it.
 
-- **Encode behavior in the interface rather than in usage examples.** A `status` enum of
-  `pending | in_progress | completed` plus one constraint sentence in the description teaches more reliably than worked
-  examples — and does not narrow the model's exploration space the way examples do.
+- **Encode in the interface what a schema can express.** A `status` enum of `pending | in_progress | completed` plus
+  one constraint sentence in the description teaches more reliably than worked examples. Show a convention a schema
+  cannot carry — a format inside a string, an ID shape, which optional fields go together, how a nested object is filled
+  — in one to five schema-valid input examples, and keep out any example that demonstrates an approach to a task.
 - **Put tool instructions in the tool description, not the system prompt.** Duplicating them across both is where
   conflicting guidance comes from, and a model burns reasoning deciding which instruction wins before doing the work.
 - **Name parameters so the name carries the constraint.** Expressive names and enums do work that prose cannot, because
@@ -290,15 +291,18 @@ output specification.
 An instruction does not replace the model's default behavior. It adds to it. Where the two push the same direction, the
 result overshoots — and the overshoot is invisible, because the output looks like compliance.
 
-- **Delete verification instructions.** "Include a final verification step", "double-check your answer", "use a subagent
-  to verify" stack on top of checking the model already does. Removing them costs nothing in quality.
+- **Delete verification instructions for a target model whose own guidance says it verifies its work unprompted.**
+  "Include a final verification step", "double-check your answer", "use a subagent to verify" stack on top of checking
+  that model already does. For any other target, keep a self-check against stated criteria or a named check, such as
+  running the tests.
 - **Delete thoroughness nudges, forced progress scaffolding, and `if in doubt, use X`.** A model that reaches for a tool
   appropriately does not need telling; the nudge makes it reach when it should not.
 - **The same trap runs the other way.** "Be concise" added to a model that is already terse produces answers too short
   to be useful. Whichever direction the default already points, a redundant instruction pushes past the useful amount.
 - **Check the target model before generalizing.** Guidance for one model can say strip self-verification while guidance
-  for another recommends explicit interval checks with fresh-context verifier subagents on long-horizon runs. Both hold;
-  the split is by task horizon.
+  for another recommends an explicit check before reporting work done. Both hold; the split is by target model and
+  effort level, read from that model's guidance. A separate fresh-context verifier on a long-horizon run is an
+  architecture, and it stays on every target.
 
 Read [`${CLAUDE_SKILL_DIR}/references/superseded-techniques.md`] before adopting a named technique — CoT, few-shot,
 self-consistency, Tree-of-Thoughts, ReAct, PAL, Reflexion, personas, chaining, meta-prompting, APE, DSPy, XML tags,
@@ -341,7 +345,8 @@ property of it — including the ones you never decided.
 - [ ] Output contract explicit — format, length, and what "done" means
 - [ ] Reasons given alongside rules, so they generalize
 - [ ] No instruction pushing the same direction as a default the model already has
-- [ ] Tool behavior in parameters, enums, and descriptions — not in prompt prose or usage examples
+- [ ] Tool behavior in parameters, enums, and descriptions — not in prompt prose; input examples only for conventions a
+      schema cannot carry
 - [ ] Nothing restates what the agent can discover for itself
 - [ ] Filtering separated from finding; no severity filter suppressing recall
 - [ ] Delegated prompts self-contained, with a concrete output example

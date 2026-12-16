@@ -33,18 +33,21 @@ Status vocabulary:
   than one prompt simulating a search tree. STILL VALID WHEN: nothing located supports reaching for it first.
 
 - **Reflexion (self-critique and retry)** — SOLVED: no mechanism to learn from a failed attempt. STATUS: ABSORBED for
-  the generic form; NARROWED for the structured form. IN PRACTICE: these models catch and fix their own mistakes without
-  prompting, and "double-check your answer" compounds into over-verification. STILL VALID WHEN: long-horizon runs, where
-  a **separate fresh-context verifier subagent** with its own rubric outperforms self-critique. That is an architecture,
-  not a sentence in a prompt.
+  the generic form on a target model whose own guidance says it catches and fixes its mistakes unprompted; NARROWED for
+  the structured form. IN PRACTICE: on such a model "double-check your answer" compounds into over-verification. On any
+  other target, a self-check against stated criteria is live. STILL VALID
+  WHEN: long-horizon runs, where a **separate fresh-context verifier subagent** with its own rubric outperforms
+  self-critique. That is an architecture, not a sentence in a prompt.
 
 ## Demonstration
 
 - **Few-shot / multishot examples** — SOLVED: format and label ambiguity. STATUS: NARROWED, and split by surface. IN
   PRACTICE: still recommended for output format, tone, and genuinely ambiguous semantics — three to five, wrapped in
-  tags. But for **tool behavior** they constrain the model to the demonstrated exploration space; encode that in
-  parameter names, enums, and the tool description instead. STILL VALID WHEN: the target is a style or shape the model
-  cannot infer from a description.
+  tags. But for **tool behavior** an example that demonstrates an approach constrains the model to the demonstrated
+  exploration space; encode what a schema can express in parameter names, enums, and the tool description instead. STILL
+  VALID WHEN: the target is a style or shape the model cannot infer from a description, or a tool parameter convention a
+  schema cannot carry — a format inside a string, an ID shape, which optional fields go together, how a nested object is
+  filled — shown in one to five schema-valid input examples.
 
 - **Generated knowledge prompting** — SOLVED: models that lacked recall on the task domain. STATUS: ABSORBED. IN
   PRACTICE: the model retrieves or reasons its way there, or a tool does. STILL VALID WHEN: nothing located.
@@ -65,9 +68,9 @@ Status vocabulary:
   long and the rule is lost. Delete other rules rather than shouting this one. STILL VALID WHEN: nothing.
 
 - **XML tag structuring** — SOLVED: ambiguous boundaries between instructions, context, and data. STATUS: LIVE for
-  multi-part prompts, UNEVIDENCED as a performance trick. IN PRACTICE: vendor guidance still recommends tags when a
-  prompt mixes instructions, examples, and variable input. It is not a universal accuracy lever. STILL VALID WHEN: the
-  prompt genuinely has parts that a reader could confuse.
+  multi-part prompts, UNEVIDENCED as a performance trick. IN PRACTICE: vendor guidance recommends tags when a prompt
+  mixes instructions, examples, and variable input. It is not a universal accuracy lever. STILL VALID WHEN: the prompt
+  genuinely has parts that a reader could confuse.
 
 ## Orchestration
 
@@ -99,7 +102,8 @@ Status vocabulary:
 
 - **Prefilling the assistant turn** — SOLVED: forcing output format, skipping preamble. STATUS: REMOVED on APIs that
   reject a trailing assistant message. IN PRACTICE: structured outputs for schemas, a system instruction for preamble,
-  and a quoted continuation in the user turn to resume. STILL VALID WHEN: the API still accepts it.
+  and a quoted continuation in the user turn to resume. STILL VALID WHEN: the target model accepts a trailing assistant
+  message.
 
 - **Output-format constraints in prose** — SOLVED: unparseable output. STATUS: RELOCATED. IN PRACTICE: a schema, enum,
   or typed tool is the contract; prose describing a format is a weaker version of the same thing. STILL VALID WHEN: the
