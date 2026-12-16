@@ -106,16 +106,17 @@ Practical consequences for a portable skill:
 
 The filesystem model still applies — there is no programmatic registration API, so skills must exist as files.
 
-- **`settingSources` / `setting_sources` is required.** Default SDK behavior loads no filesystem settings, so skills are
-  never discovered without it. This is the most common integration failure, and it fails silently.
-- **`"Skill"` must be in the allowed tools** for the Skill tool to exist at all.
-- **The `allowed-tools` frontmatter field has no effect.** Control tool access through the SDK's own allowed-tools
-  option instead, optionally combined with a permission mode that denies anything unlisted.
-- **Sources map to locations** — the project source resolves `.claude/skills/` relative to the working directory, the
+- **`settingSources` / `setting_sources` narrows discovery only when set.** With the option omitted, the SDK loads the
+  user, project, and local sources as the CLI does, so skills are discovered. An explicit list that omits `project` or
+  `user` drops that source's skills, and `[]` drops them all (Python SDK 0.1.60 and later). Python SDK 0.1.0 through
+  0.1.52 load no filesystem settings unless the option is set.
+- **`"Skill"` needs listing only in an explicit `tools` list.** With the `skills` option omitted, discovered skills are
+  enabled and the Skill tool is available, as in the CLI.
+- **The `allowed-tools` frontmatter field of a project or personal skill pre-approves tools**, as the SDK's own
+  allowed-tools option does. Under `allowManagedPermissionRulesOnly` in managed settings, Claude Code ignores both.
+- **Sources map to locations** — the project source resolves `.claude/skills/` in the working directory, in each parent
+  directory up to the repository root, and in each directory passed through `additionalDirectories` / `add_dirs`. The
   user source resolves the personal skills directory, and installed plugin skills load regardless.
-
-A skill that documents its own tool requirements in `allowed-tools` and nowhere else therefore ships broken to SDK
-consumers. State the requirement in prose as well.
 
 ## Distribution scopes
 
