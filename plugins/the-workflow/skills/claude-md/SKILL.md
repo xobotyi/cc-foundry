@@ -53,7 +53,8 @@ Routing and trimming decisions are wrong whenever the loading model is wrong. Es
   CLAUDE.md line costs.
 - **A rule with `paths` triggers when Claude reads a matching file**, not on every tool use. This is the one mechanism
   that genuinely reduces baseline context.
-- **`~/.claude/rules/` loads before project rules**, so a project rule outranks a personal one on the same topic.
+- **`~/.claude/rules/` loads before project rules**, and neither set overrides the other: reconcile a personal rule
+  and a project rule that conflict, as with any two layers.
 - **Plugins cannot ship rules.** The plugin component set has no rules entry, and a CLAUDE.md at a plugin root is not
   loaded as project context. Conventions that must reach every install go in a skill; a rule is written by hand in the
   consuming project.
