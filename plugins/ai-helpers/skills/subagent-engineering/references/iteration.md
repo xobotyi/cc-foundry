@@ -11,7 +11,7 @@ Improving existing subagents based on observed behavior — targeted prompt fixe
 2. Diagnose → Root cause (description? prompt? tools? scope?)
 3. Hypothesize → One change that should fix it
 4. Apply → Change only that variable
-5. Verify → Run same task, compare output
+5. Verify → Run same task several times per version, compare outputs
 6. Commit or revert
 ```
 
@@ -96,7 +96,7 @@ Add explicit instructions for observed gaps without restructuring:
 **Incomplete execution** — add ordered steps and a completion gate:
 
 ```markdown
-When invoked, follow these steps IN ORDER:
+When invoked, follow these steps in order:
 
 1. Run `git diff` to identify changed files
 2. Read each changed file
@@ -120,9 +120,9 @@ tools: Read, Glob, Grep
 ```markdown
 ## Constraints
 
-- DO NOT modify any files
-- DO NOT make implementation decisions
-- ONLY report findings — fixes are the caller's responsibility
+- Modify no files
+- Make no implementation decisions
+- Report findings only — fixes are the caller's responsibility
 ```
 
 **Context bloat** — add synthesis instruction and cap return length:
@@ -189,11 +189,11 @@ description: "Code reviewer (experimental). Compare against code-reviewer before
 
 **Process:**
 
-1. Identify a representative task (one where current agent underperforms)
-2. Run `code-reviewer` — record output
-3. Run `code-reviewer-v2` — record output
+1. Identify two or more representative tasks (include one where current agent underperforms)
+2. Run `code-reviewer` on each task several times — record outputs
+3. Run `code-reviewer-v2` on each task the same number of times — record outputs
 4. Compare on: trigger accuracy, output completeness, format, conciseness
-5. If v2 wins on all dimensions → rename to `code-reviewer`, delete v2
+5. If v2 wins on all dimensions across the runs → rename to `code-reviewer`, delete v2
 6. If mixed results → iterate on v2 before deciding
 
 **Keep variants in git** rather than in file copies. Use branches or commits to track what changed and why. File copies
