@@ -16,7 +16,7 @@ SKILL.md rules are the thesis; this file is the zoom-in. Do not re-skim the SKIL
 - [`match` vs `if let` vs `let else`](#match-vs-if-let-vs-let-else)
 - [The newtype idiom](#the-newtype-idiom)
 - [The builder idiom](#the-builder-idiom)
-- [Conversions: `From`/`Into`/`TryFrom`](#conversions-frominto-tryfrom)
+- [Conversions: `From`/`Into`/`TryFrom`](#conversions-fromintotryfrom)
 - [The `as_`/`to_`/`into_` cost cheat-table](#the-as_to_into_-cost-cheat-table)
 
 ## Ownership and Borrowing
