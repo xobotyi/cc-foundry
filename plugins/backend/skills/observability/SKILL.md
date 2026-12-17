@@ -278,7 +278,7 @@ Labels add dimensions to a metric. Every unique combination of label values crea
 
 Rules:
 
-- Keep label cardinality below 10 values per label for most metrics.
+- Keep cardinality below 10 per metric as a default target.
 - If a label can grow unbounded, it does not belong on a metric. Log it instead.
 - Use labels instead of encoding dimensions in the metric name. `http_requests_total{method="GET"}`, not
   `http_get_requests_total`.
