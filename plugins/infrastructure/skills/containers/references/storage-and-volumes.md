@@ -26,8 +26,11 @@ volumes:
 ```
 
 - Preferred for production persistent data
+
 - Survive `docker compose down` (but not `down -v`)
+
 - Docker pre-populates empty volumes from container contents at mount point
+
 - `--mount` syntax is more explicit than `-v`:
 
   ```bash

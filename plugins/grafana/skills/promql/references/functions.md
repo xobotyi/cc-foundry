@@ -182,9 +182,13 @@ suffix).
   ```
 
   Boundaries can be `-Inf` / `+Inf`. Used for SLO-style "X% of requests under Y ms" queries.
+
 - **`histogram_avg(v)`** — average of observed values. Equivalent to `histogram_sum(v) / histogram_count(v)`.
+
 - **`histogram_count(v)`** — count of observations.
+
 - **`histogram_sum(v)`** — sum of observed values.
+
 - **`histogram_stddev(v)`** / **`histogram_stdvar(v)`** — estimated standard deviation / variance.
 
 **Migration note:** for metrics ingested as Native Histograms with Custom Buckets (NHCB), the function set is identical
@@ -341,6 +345,7 @@ Edge cases follow IEEE 754: `ln(0) = -Inf`, `ln(-1) = NaN`, etc.
 ## Time — `time`, `timestamp`, `year`, `month`, `day_of_*`, `hour`, `minute`
 
 - **`time()`** — Unix timestamp at query evaluation time (not real wall-clock time).
+
 - **`timestamp(v instant-vector)`** — Unix timestamp of each sample in `v`.
 
   ```promql

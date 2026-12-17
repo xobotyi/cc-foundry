@@ -57,8 +57,10 @@ files, or a build that wants a non-TypeScript tool to produce declarations.
   ```
 
 - **Global augmentation needs `declare global`** inside a module file.
+
 - **An interface merges; a type alias does not.** This is the reason a public API surface intended for extension is
   declared with `interface`.
+
 - **Ambient module declarations for assets** satisfy `noUncheckedSideEffectImports` and untyped imports a bundler
   resolves: `declare module "*.css" {}`, `declare module "*.svg" { const url: string; export default url; }`.
 

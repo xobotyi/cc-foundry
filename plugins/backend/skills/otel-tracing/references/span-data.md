@@ -19,8 +19,10 @@ Attributes are key-value pairs that annotate a span with metadata about the oper
 
 1. **Use semantic conventions.** `http.request.method`, `db.system`, not custom names. Consistent naming enables
    cross-service analysis.
+
 2. **Keep cardinality low.** Attribute values should be from a bounded set. `http.request.method = "GET"` is good;
    `user.email = "john@example.com"` creates unbounded cardinality.
+
 3. **Check `IsRecording` before expensive computation.** If the span is not recording (sampled out), attribute
    computation is wasted work:
 
@@ -32,6 +34,7 @@ Attributes are key-value pairs that annotate a span with metadata about the oper
 
 4. **Never store PII in attributes.** Trace data often flows to shared backends. Use opaque identifiers instead of
    names, emails, or addresses.
+
 5. **Respect attribute limits.** SDKs enforce `AttributeCountLimit` (default 128). Excess attributes are silently
    dropped.
 

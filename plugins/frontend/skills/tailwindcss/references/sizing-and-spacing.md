@@ -106,7 +106,9 @@ Sets both `width` and `height` simultaneously. Accepts all the same values as `w
 `max`, `fit`, `auto`/`none`).
 
 - `max-w-none` — removes max-width constraint
+
 - `min-w-auto` — `min-width: auto`
+
 - `container` — responsive breakpoint-locked max-width utility:
 
   ```css

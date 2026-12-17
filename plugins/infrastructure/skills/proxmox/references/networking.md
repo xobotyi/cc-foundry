@@ -18,6 +18,7 @@ Physical NIC (eno1) --- Bridge (vmbr0) -+- VM 100 (virtio)
 ## Linux Bridges
 
 - **One bridge per network segment.** Create additional bridges for isolated networks or different VLANs.
+
 - **VLAN-aware bridges** (recommended): A single bridge handles multiple VLANs via 802.1Q tagging, eliminating the need
   for separate bridges per VLAN. The VLAN-aware checkbox must be **explicitly enabled** — it is off by default.
 
@@ -37,6 +38,7 @@ Physical NIC (eno1) --- Bridge (vmbr0) -+- VM 100 (virtio)
 
   The host address sits on a tagged VLAN interface, not on the bridge: a guest NIC with no tag joins VLAN 1 untagged, so
   a host address on the bare bridge shares a segment with every untagged guest.
+
 - **Traditional bridges** (legacy): One bridge per VLAN, using VLAN sub-interfaces. More complex to manage at scale.
 
 ### OVS vs Linux Bridge
@@ -125,11 +127,14 @@ bridge-like interface for guest assignment.
 
 - **Staged changes:** SDN changes are **not live** — they are staged and require clicking **Apply** at the Datacenter
   level to take effect cluster-wide
+
 - **VXLAN MTU:** VXLAN encapsulation adds a 50-byte header. Set VNet MTU to **1450** (default auto setting). With IPSEC
   encryption, reduce to **1370** (IPv4: -60 bytes, IPv6: -80 bytes). The physical network MTU must accommodate the
   overhead — if physical MTU is 1500, VNet MTU must be 1450 or lower
+
 - **DHCP prerequisite:** Automatic DHCP within an SDN VNet requires a **gateway** configured on the subnet — without it,
   DHCP silently fails
+
 - **Multiple EVPN exit nodes:** Asymmetric routing causes Linux to drop packets. Disable reverse path filtering:
 
   ```text

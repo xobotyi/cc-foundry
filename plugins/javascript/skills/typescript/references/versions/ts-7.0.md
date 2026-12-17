@@ -36,6 +36,7 @@ under 7.0. 7.0 adopts every 6.0 default and turns every 6.0 deprecation into a r
 - **A conflicting declaration errors at every contributing site.** 6.0 sometimes reported only one side, so a project
   whose errors were fully absorbed by `--skipLibCheck` can see declaration-conflict errors appear in its own `.ts`
   files.
+
 - **Node positions are UTF-8 offsets** from the start of the file, not UTF-16. Any tool that maps compiler positions
   onto source text has to agree on the encoding.
 
@@ -46,6 +47,7 @@ under 7.0. 7.0 adopts every 6.0 default and turns every 6.0 deprecation into a r
   `unstable/sync`, `unstable/async`, `unstable/fs`, `unstable/proto`, and `unstable/ast` with its submodules — and the
   compiler team states the expectation that 7.1 carries a stable replacement. Until a tool targets the new surface, this
   is the constraint that decides whether a project can adopt 7.0 at all.
+
 - **`@typescript/typescript6` re-exports the 6.0 API** and ships a `tsc6` executable, so both can be installed at once:
 
   ```json
@@ -58,13 +60,18 @@ under 7.0. 7.0 adopts every 6.0 default and turns every 6.0 deprecation into a r
   ```
 
   The alias is needed because tools resolve `typescript` through a peer dependency and cannot be pointed elsewhere.
+
 - **`--checkers N`** sets the number of type-checking workers, default 4. More workers trade memory for speed; `1` makes
   checking single-threaded and removes the duplicated work the workers share. Varying it can surface order-dependent
   results, so pin it across CI and local runs.
+
 - **`--builders N`** sets how many project-reference projects build at once under `--build`. It multiplies with
   `--checkers`: `--checkers 4 --builders 4` permits 16 concurrent checkers. Varying it does not change results.
+
 - **`--singleThreaded`** forces one thread through parsing, checking, and emit.
+
 - **`--watch` runs on a Go port of the Parcel file watcher**, replacing the polling fallbacks.
+
 - **Nightly builds publish as `typescript@next`.**
 
 ## Traps

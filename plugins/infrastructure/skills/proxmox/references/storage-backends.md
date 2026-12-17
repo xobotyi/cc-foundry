@@ -60,9 +60,13 @@ The ARC is ZFS's primary read cache in RAM. If left uncapped, it silently consum
 crashes from OOM contention.
 
 - **PVE 8.1+ defaults:** New installs set ARC to 10% of physical memory, max 16GB
+
 - **Mixed workloads:** Cap ARC to 25-30% of total host RAM
+
 - **Rule of thumb:** 2GB base + 1GB per TB of storage
+
 - **Monitor:** ARC hit ratio above 90% means the cache earns its RAM. Below 70%, diminishing returns
+
 - **Configuration:**
 
   ```text
@@ -71,7 +75,9 @@ crashes from OOM contention.
   ```
 
   Run `update-initramfs -u` after changes. Reboot to apply.
+
 - Temporary adjustment: `echo "$[10 * 1024*1024*1024]" > /sys/module/zfs/parameters/zfs_arc_max`
+
 - If `zfs_arc_max` <= `zfs_arc_min`, `zfs_arc_max` is ignored — set `zfs_arc_min` lower first
 
 ### SLOG (ZFS Intent Log)

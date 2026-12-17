@@ -61,4 +61,5 @@ change.
   ```
 
 - **`testing.AllocsPerRun` panics when parallel tests are running.** Its result was always meaningless in that case.
+
 - **The Go 1.24 `synctest` API is still reachable** under `GOEXPERIMENT=synctest` but was removed in Go 1.26.

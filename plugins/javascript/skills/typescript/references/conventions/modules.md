@@ -83,6 +83,7 @@ to decide the format of each output file.
 - **Every `.js` file needs a sibling declaration file with the matching extension.** The compiler treats a `.d.ts` as
   proof that a `.js` exists and is exactly described by it; a mismatch produces false errors for consumers, not for the
   author.
+
 - **`exports` conditions are matched in declaration order**, so `types` goes first inside each condition object:
 
   ```json
@@ -99,9 +100,11 @@ to decide the format of each output file.
   Where a matched path has no TypeScript extension, resolution substitutes extensions in order — `.cts`, then `.d.cts`,
   then `.cjs` for a `.cjs` target. A package that resolves to the JavaScript file with no declaration beside it counts
   as resolved, and every import from it is `any`.
+
 - **Verify the published shape with `@arethetypeswrong/cli`** before release. It reports the mismatches — a CJS build
   described by an ESM declaration, a missing condition, a `types` entry pointing at the wrong extension — that produce
   errors only in a consumer's project.
+
 - **`typesVersions` selects a declaration tree by the consumer's TypeScript version**, and applies only to a package's
   external entry points, not to imports inside the package. DefinitelyTyped tests packages only against TypeScript
   releases less than two years old, which sets a practical floor for anything published there.

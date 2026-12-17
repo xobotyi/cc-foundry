@@ -182,12 +182,16 @@ template, in the order shown.
 
 - **Open with the lead: one plain sentence that gives the symptom or the need and its effect, with no identifier in
   it.** The mechanism comes after the lead. A reader who knows none of the symbols learns from the lead what is wrong.
+
 - **One element has one heading name.** Use the headings exactly as the templates write them, and add no second name for
   an element a template already names.
+
 - **An item that fits no template gets a shape composed for it.** The templates are the usual kinds, not the only ones.
   Compose the sections the item needs, keep the lead, and use the template heading for every element the item shares
   with a template.
+
 - **`Open questions` holds only what the implementer must find out, or what would change the work.**
+
 - **Leave out `Constraints`, `Open questions`, and `References` when they are empty.** Fill every other section of
   the chosen template.
 

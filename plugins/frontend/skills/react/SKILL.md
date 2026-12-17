@@ -71,6 +71,7 @@ declarative — it references results, not processes.
   ```
 
   Reference in JSX as `onChange={handle.inputChange}`. Never inline handler logic in JSX.
+
 - **Pre-render computation** — move list rendering and derived JSX out of the return statement into component body
   variables:
 
@@ -83,6 +84,7 @@ declarative — it references results, not processes.
   ```
 
   JSX `.map()` inside the return statement is discouraged — compute element arrays in the body, reference them in JSX.
+
 - **Conditional rendering** — simple conditions (`{isVisible && <Component />}`) are acceptable inline in JSX. When the
   condition is complex or involves multiple branches, compute the result in the component body and reference the
   variable in JSX.

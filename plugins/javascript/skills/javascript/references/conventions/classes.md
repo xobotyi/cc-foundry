@@ -41,6 +41,7 @@ Everywhere else it costs memory per instance and cannot be overridden through th
 
 - **`#x` is hard encapsulation.** Reading `#x` on an object that does not have it throws `TypeError` rather than
   returning `undefined`. `_x` is a naming convention and provides nothing.
+
 - **`#x in obj` is the only reliable same-class test.** `instanceof` walks a prototype chain that a caller can forge and
   that differs across realms:
 
