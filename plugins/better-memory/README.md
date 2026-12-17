@@ -117,6 +117,8 @@ note to check it first.
 - A headless `claude -p` run never sifts. Its entries keep their anchors and are judged in your next interactive session
   in the project.
 - In plan mode the plugin's tools get no automatic approval, because plan mode lets no hook approve a tool that writes.
+- The gate that refuses other writes to the memory directory matches text. A write through a symlinked directory, a
+  script, or an unusual spelling of a path or a command can pass it.
 - Sift runs the `claude` command, so it needs `claude` on the `PATH` of your session.
 - On a machine with managed settings, recall passes the plugin by, unless the managed settings themselves enable the
   plugin.
