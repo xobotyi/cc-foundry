@@ -1727,7 +1727,7 @@ export function recallOf(text: string, memoryDir: string, contents: ReadonlyMap<
 	return {lead, memories};
 }
 
-/** An absolute path with its `.` and `..` segments resolved, the way the file system reads it. */
+/** An absolute path with its `.` and `..` segments folded as text; no link is followed. */
 function resolvedOf(path: string): string {
 	const segments: string[] = [];
 	for (const segment of path.split('/')) {

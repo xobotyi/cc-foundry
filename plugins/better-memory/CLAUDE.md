@@ -70,7 +70,9 @@ Run every command in this file from the repository root.
     `Save memory(<name>: "<description>")`. It rewrites the row's `tool` and `input` props and lets the engine draw
     the row, which keeps its status dot, spinner, and error states; an expanded row (ctrl+o) draws the call as made.
 - The gate:
-  - A Write or Edit of any file in the memory directory, `MEMORY.md` included, is refused with a pointer to the tools.
+  - A Write or Edit whose path as written is in the memory directory, `MEMORY.md` included, is refused with a pointer
+    to the tools.
+
   - A `tool.check` hook, the one event that carries the engine's read-only verdict before a call runs, refuses a Bash
     command when all three hold:
     - it names the memory directory, or names the project directory beside a `memory` path segment, as a `cd` into
@@ -84,8 +86,10 @@ Run every command in this file from the repository root.
     another project's store passes: that project's next session reconciles its records and sift judges the changed
     files. On a machine with managed settings, `cc-plugin-sec-default` announces the refusal of a mod outside the
     managed tier as a skipped `tool.check` hook in the session, while the refusal stands (verified on 2.1.319).
+
   - A Read of an entry counts as a read in the session's use file; an entry that sift has not promoted gets an
     "unverified" note after the result.
+
   - Claude Code's memory recall puts up to five entries in a `relevant_memories` attachment and makes no tool call, so
     the Read hook never sees them. A `prompt.attachment` hook shows only what `MEMORY.md` lists: it drops an entry the
     index leaves out, adds the "unverified" note to an entry sift has not promoted, and counts each entry left in as a
@@ -93,6 +97,7 @@ Run every command in this file from the repository root.
     writes above each entry, and a body that matches its entry's file ends only past that file's text, so a line of an
     entry that reads as a header does not split it. Claude Code adds a recall only after a tool round, so a turn
     answered without a tool call gets none (verified on 2.1.319).
+
   - A failure inside the gate refuses a memory write and passes any other call.
 - The write rules are the `write_entry` description; Write and Edit carry a one-line pointer to the tools through
   `tool.describe`. Claude Code's own auto-memory section of the system prompt tells the model to write entries with
@@ -171,6 +176,9 @@ Run every command in this file from the repository root.
   (`sudo -u user rm`, `xargs -n 1 rm`), or that quotes or escapes its command name (`"rm"`, `r""m`, `\rm`) passes it. A
   write it misses leaves an entry with no record or one changed since its sift, which sift judges again with no anchor
   recorded at the write; a removal it misses keeps no report of the removed text.
+- The Write and Edit gate matches the path as written and follows no link. A path that runs through a directory
+  symlinked to the memory directory, or that spells the directory in another case on a case-insensitive volume, passes
+  it.
 - An entry written before the plugin has no recorded anchors, so it stays only when its session transcript, a file sift
   reads, or a page the entry links backs it.
 - On a machine with managed settings, a mod outside the managed tier gets no `prompt.attachment` event, so recall shows
