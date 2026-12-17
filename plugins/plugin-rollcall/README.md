@@ -93,8 +93,11 @@ The option is read when the mod loads, and changing it in `/config` reloads the 
 
 - Interactive sessions only. In a `claude -p` run, `/reload-plugins` reports that it is not available and would run
   after the turn anyway.
-- The detection mirrors the loader's behavior as observed, not a documented contract. A plugin skipped for any other
-  reason triggers a reload that does not help, at session start and again after each `/clear`, resume, or compaction.
+- The detection mirrors the loader's rule, which
+  [Claude Code's docs](https://code.claude.com/docs/en/plugins/loading#enabled-in-project-settings-but-not-installed)
+  state for user-scope and project-scope installs. The part for managed settings is observed behavior, not a documented
+  contract. A plugin skipped for any other reason triggers a reload that does not help, at session start and again after
+  each `/clear`, resume, or compaction.
 - The detection reads install records, not what the loader did, so it cannot tell when the bug is fixed. From then on it
   reloads in every session where an enabled plugin has no record. Uninstall the mod once #83422 is fixed.
 - A plugin loaded by the reload misses its own `SessionStart` hooks for that session. Claude Code starts those hooks

@@ -24,10 +24,12 @@ Run every command in this file from the repository root.
 
 - A plugin is missing when the merged `enabledPlugins` sets it `true`, its marketplace is a key of
   `known_marketplaces.json`, and none of its records in `installed_plugins.json` has `scope: "user"`,
-  `scope: "managed"`, or a `projectPath` equal to `$.session.root()`. This rule mirrors the loader as observed on
-  2.1.310; the loader's rule is undocumented. A plugin that managed settings enable has one `managed` record with a null
-  `projectPath` and loads in every project, and `claude plugin install --scope local` writes no record beside it
-  (verified on 2.1.319).
+  `scope: "managed"`, or a `projectPath` equal to `$.session.root()`. Claude Code's docs state this rule for a
+  user-scope and a project-scope install:
+  [Enabled in project settings but not installed](https://code.claude.com/docs/en/plugins/loading#enabled-in-project-settings-but-not-installed).
+  The docs do not state the `managed` clause, which mirrors the loader as observed on 2.1.310. A plugin that managed
+  settings enable has one `managed` record with a null `projectPath` and loads in every project, and
+  `claude plugin install --scope local` writes no record beside it (verified on 2.1.319).
 - The hook awaits the reload, so the first prompt waits for it, including a prompt passed as `claude "<prompt>"`. The
   await does not deadlock, and the reload takes about 150 ms (verified on 2.1.310).
 - After `/clear` or a resume (`session.end`) and after a compaction of the main conversation (`session.compact`), the
