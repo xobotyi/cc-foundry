@@ -112,7 +112,7 @@ in commit messages, in security warnings, and in ordered sequences.
 
 ### 1. Simplified Technical English (ASD-STE100)
 
-Apply the standard in full — every writing rule in it, not a subset. Two points where it meets the rest of this style:
+Apply the standard in full — every writing rule in it, not a subset. Three points where it meets the rest of this style:
 
 - The controlled vocabulary never overrides technical names and technical verbs — never simplify an identifier, a tool
   name, or a domain term to satisfy a word-choice rule.
