@@ -1767,7 +1767,7 @@ export function entryInputOf(e: WriteEntryCall): EntryInput | string {
 
 	const name = typeof e.name === 'string' ? e.name.trim().replace(/\.md$/, '') : '';
 	if (!ENTRY_NAME.test(name) || name === INDEX_FILE.replace(/\.md$/, '').toLowerCase()) {
-		return 'write_entry needs a name of lowercase letters, digits, hyphens, and underscores.';
+		return 'write_entry needs a name of lowercase letters, digits, hyphens, and underscores that starts with a letter or digit and has at most 80 characters. The name "memory" is reserved for the index.';
 	}
 	const type = ENTRY_TYPES.find((candidate) => candidate === e.type);
 	if (type === undefined) return `write_entry needs a type of ${ENTRY_TYPES.join(', ')}.`;
