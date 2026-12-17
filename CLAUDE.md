@@ -35,8 +35,9 @@ process (Research → Scaffold → Write → Ship).
 
 **Formatting:**
 
-- Vite+ formats and lints every file but markdown: Oxfmt and Oxlint, configured in `vite.config.ts` from the ver0
-  project's settings (`@ver0/oxlint-config` for lint). rumdl formats markdown, configured in `.rumdl.toml`
+- Vite+ formats every file but markdown, and lints them except mod sources (`plugins/**/*.ts`), which only
+  `claude plugin test` exercises: Oxfmt and Oxlint, configured in `vite.config.ts` from the ver0 project's settings
+  (`@ver0/oxlint-config` for lint). rumdl formats markdown, configured in `.rumdl.toml`
 - After editing a file, format it before committing: `vp exec rumdl fmt <file>` for markdown, `vp fmt <file>` for any
   other file. `vp check` fails on an unformatted file, and `vp exec rumdl fmt --check .` on unformatted markdown
 
