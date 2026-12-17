@@ -6,7 +6,7 @@ Features with no PromQL equivalent. Avoid in queries that may be ported back to 
 
 - [Series Selectors](#series-selectors)
 - [Binary Operators](#binary-operators)
-- [group_left(\*) / group_right(\*)](#group_left-group_right)
+- [group_left(\*) / group_right(\*)](#group_left--group_right)
 - [WITH Templates](#with-templates)
 - [keep_metric_names](#keep_metric_names)
 - [Aggregate Limit and Many-Args](#aggregate-limit-and-many-args)
