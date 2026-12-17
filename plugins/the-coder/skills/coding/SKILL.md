@@ -312,7 +312,6 @@ absence you do not claim, and an agent's success report is a claim like any othe
 ## Context Management
 
 - Don't pre-load files "just in case" — retrieve context when the need for it arrives, not before.
-- After two failed corrections on the same issue, start fresh rather than accumulating failed approaches in context.
 
 ## Application
 
