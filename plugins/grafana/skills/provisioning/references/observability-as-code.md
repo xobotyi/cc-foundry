@@ -82,7 +82,7 @@ CLI for the new Kubernetes-style APIs. Push/pull/serve/edit operations.
   dashboards
 - **Best for:** dashboards-as-code with version control, dev → prod promotion, ad-hoc resource audits via `jq`
 
-Detail: see [`grafanactl.md`](grafanactl.md).
+Detail: see [`gcx.md`](gcx.md).
 
 ## Terraform
 

@@ -9,7 +9,7 @@ Information hierarchy, scanning patterns, and observability dashboard frameworks
 - [Grouping and grid discipline](#grouping-and-grid-discipline)
 - [Progressive disclosure](#progressive-disclosure)
 - [Observability frameworks](#observability-frameworks)
-- [SLO/SLI dashboards](#sloslii-dashboards)
+- [SLO/SLI dashboards](#slosli-dashboards)
 - [Layout anti-patterns](#layout-anti-patterns)
 
 ---

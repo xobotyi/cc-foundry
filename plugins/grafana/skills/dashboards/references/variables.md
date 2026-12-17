@@ -17,7 +17,7 @@ built-ins, regex filtering, repeating panels/rows/tabs.
 - [Regex filtering](#regex-filtering)
 - [Global built-in variables](#global-built-in-variables)
 - [URL sync and `skipUrlSync`](#url-sync-and-skipurlsync)
-- [Repeating panels, rows, and tabs](#repeating-panels-rows-and-tabs)
+- [Repeating elements](#repeating-elements)
 - [Variable best practices](#variable-best-practices)
 
 ---
