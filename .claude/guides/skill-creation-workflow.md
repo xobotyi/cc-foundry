@@ -174,7 +174,8 @@ summarization over a fixed set of documents.
     instruction design techniques.
 
 15. **Write SKILL.md** — frontmatter (`name`, `description`) + behavioral content. SKILL.md must be behaviorally
-    self-sufficient. References provide depth, not breadth. Writing the skill last ensures it's informed by the research
+    self-sufficient for what every run needs. Conditional behavior and lookup depth go to a reference behind a pointer
+    that states the load condition. Writing the skill last ensures it's informed by the research
     and distilled reference material.
 
 ## Phase 4: Ship
