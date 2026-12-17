@@ -1,6 +1,6 @@
 {
 	"name": "infrastructure",
-	"version": "3.0.0",
+	"version": "3.0.1",
 	"description": "Infrastructure management discipline: Ansible automation, container orchestration, Proxmox virtualization, and network architecture",
 	"author": {
 		"name": "xobotyi",
