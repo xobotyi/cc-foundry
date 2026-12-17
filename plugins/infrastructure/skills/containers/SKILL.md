@@ -182,8 +182,8 @@ development, convenience, or "temporary" setups.
   communicate over `localhost`. Use `.pod` Quadlet files with `Pod=` directive in container files to join.
 - **SELinux integration is first-class.** Use `:Z` (private) or `:z` (shared) volume flags. `:Z` applies MCS labels
   isolating containers from each other. Always use `:Z` on SELinux systems.
-- **Use `Secret=` in Quadlets for credentials.** Create with `podman secret create`, reference with
-  `Secret=name,type=env,target=VAR`. Cleaner than env files for sensitive data.
+- **Use `Secret=` in Quadlets for credentials.** Create with `podman secret create`, reference with `Secret=name`, which
+  mounts the secret as a file at `/run/secrets/name`.
 - **Docker Compose compatibility:** `podman compose` wraps docker-compose. Use fully-qualified image names for registry
   operations. Most Docker CLI commands work identically with Podman.
 
