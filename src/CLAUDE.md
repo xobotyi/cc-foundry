@@ -5,7 +5,8 @@ The repository's dev CLI. Run every command from the repository root.
 ```bash
 vp install
 vp run cli <command> [options]
-vp check          # format, lint, and type-check every file but markdown
+vp check          # format every file but markdown; lint and type-check them except mod sources
+                  # (`plugins/**/*.ts`), which only `claude plugin test` exercises
 vp exec rumdl fmt --check .   # check the markdown format
 ```
 
