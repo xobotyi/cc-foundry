@@ -16,7 +16,6 @@ the model from the workload before writing any concurrent code.
 - [Footgun 2: Blocking Calls in Async](#footgun-2-blocking-calls-in-async)
 - [Footgun 3: CPU-Bound Loops in Async](#footgun-3-cpu-bound-loops-in-async)
 - [Footgun 4: `select!` and Cancellation Safety](#footgun-4-select-and-cancellation-safety)
-- [Cancellation-Safety Catalog](#cancellation-safety-catalog)
 - [Do You Even Need Async?](#do-you-even-need-async)
 
 ## The Execution Model: Lazy, Poll-Based Futures
