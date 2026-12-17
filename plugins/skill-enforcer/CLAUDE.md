@@ -78,8 +78,8 @@ literals, because `claude plugin validate` reads a matcher off the source; chang
 
 **Token cost:**
 
-- Framework ~600 tokens once per conversation; each reminder ~80-120 tokens, byte-identical across firings so KV-cache
-  reuses them after the first occurrence. Rule text added to `STAGES` is paid at every firing.
+- Framework ~600 tokens each time it enters; each reminder ~80-120 tokens, added as new input at every firing.
+  Identical wording does not make a repeated firing cheaper. Rule text added to `STAGES` is paid at every firing.
 
 **Mod API:**
 

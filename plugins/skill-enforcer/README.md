@@ -49,7 +49,7 @@ re-evaluate on a phase shift — and the model acts on it silently.
 **Checkpoint flow:**
 
 ```text
-First prompt     ->  The SEF framework, once per conversation
+First prompt     ->  The SEF framework, again after /clear, a resume, or a compaction
 User prompt      ->  USER-PROMPT: invoke each skill whose description matches, honoring exclusions
 After Read       ->  EVALUATION: act if the read opened a skill-covered domain
 After Edit/Write ->  PHASE-CHANGE: act if the type of work shifted
@@ -158,13 +158,13 @@ editing a rule updates both at once, with no risk of drift.
 
 The plugin uses a "framework once + self-contained reminders repeatedly" pattern:
 
-- **One-time cost**: ~600 tokens for the framework, once per conversation (purpose, matching rule, checkpoint rules)
-- **Per-reminder cost**: ~80-100 tokens per checkpoint, each a self-contained declarative rule plus the silent-apply
+- **Framework cost**: ~600 tokens each time the framework enters (purpose, matching rule, checkpoint rules)
+- **Per-reminder cost**: ~80-120 tokens per checkpoint, each a self-contained declarative rule plus the silent-apply
   contract
 
-In a session with 100 tool calls, reminder overhead lands well under 1% of a 1M-token context. Reminders are
-byte-identical across firings, so KV-cache reuses them after the first occurrence — the marginal latency and billing
-cost is far below the raw token count. The framework carries no examples and no format scaffolding: rules are stated
+In a session where 100 reminders fire, reminder overhead is about 1% of a 1M-token context. Each reminder adds its
+tokens as new input at the point where it fires, and identical wording does not make a repeated firing cheaper. The
+framework carries no examples and no format scaffolding: rules are stated
 declaratively and applied directly, which both shrinks the payload and removes the tag-shaped artifact that earlier
 versions leaked into visible output.
 
