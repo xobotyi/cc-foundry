@@ -78,17 +78,24 @@ Rhetorical shapes that perform deliberation without committing to a claim.
   corpus has no authorship labels, so the rates describe published writing rather than model output. The construction is
   also common in human myth-busting and "common misconceptions" writing, so a single instance with a real contrast earns
   its place, and a second is a reason to read the passage — keep the strongest, restate the rest without the foil.
+
 - **Hedging verbs as padding** — "ensures", "supports", "reflects", "highlights" gluing a subject to an unearned
   benefit. Say what the thing does, with evidence, or cut it.
+
 - **Intensifiers without evidence** — "significantly", "effectively", "seamlessly", "dramatically", "robust". Back it
   with a number or delete it.
+
 - **False ranges** — "from X to Y" where X and Y are not on one scale ("from the Big Bang to dark matter"). List the
   items, or name the real dimension.
+
 - **Aphorism formulas** — "X is the Y of Z", "the currency of", "not a tool but a mirror". State the concrete claim
   underneath.
+
 - **Fake-profound framing** — "The real question is", "at its core", "what really matters". Delete the frame; the next
   sentence usually stands alone.
+
 - **Hedged enumeration openers** — "There are several ways to", "Generally speaking". Give the answer first.
+
 - **Stacked qualifiers** — "could potentially possibly", "may in some cases tend to". One qualifier, or commit.
 
 ## 4. Markdown in prose

@@ -138,8 +138,11 @@ services:
 ### Application logging rules
 
 - Write to stdout/stderr — Docker captures both streams
+
 - Use structured logging (JSON) for machine-parseable output
+
 - Never log secrets, tokens, or passwords
+
 - For non-blocking logging:
 
   ```bash

@@ -187,5 +187,7 @@ watch(searchQuery, (query) => {
    ```
 
 2. Use Chrome DevTools Performance panel.
+
 3. Use Vue DevTools performance profiler.
+
 4. Measure before and after — don't optimize without data.

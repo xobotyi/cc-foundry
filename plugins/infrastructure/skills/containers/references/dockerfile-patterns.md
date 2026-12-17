@@ -230,7 +230,9 @@ docker buildx build \
   ```
 
 - `$BUILDPLATFORM` — the platform running the build (for cross-compilation)
+
 - `$TARGETPLATFORM`, `$TARGETOS`, `$TARGETARCH` — the target platform
+
 - Essential for ARM/x86 portability (Apple Silicon, Raspberry Pi, cloud ARM instances)
 
 ## Signal Handling and Graceful Shutdown

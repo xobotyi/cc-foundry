@@ -198,8 +198,10 @@ match command:
 
 - **Decorator order matters.** Decorators apply bottom-up. `@staticmethod` and `@classmethod` must be outermost (topmost
   in source).
+
 - **Parametric decorators** return a decorator: `@retry(attempts=3)` means `retry` returns the actual decorator
   function.
+
 - **Don't over-abstract with decorators.** If the decorator hides important control flow (error handling, transaction
   management), make it explicit instead.
 
@@ -218,9 +220,13 @@ match command:
   ```
 
 - **Class-based context managers** when state management is complex — implement `__enter__` and `__exit__`.
+
 - **`contextlib.suppress(ExceptionType)`** instead of empty `except: pass`.
+
 - **`contextlib.closing(thing)`** for objects with `.close()` but no `__exit__`.
+
 - **`contextlib.asynccontextmanager`** for async resource management.
+
 - **Always use `with`** for files, locks, database connections, and any resource that needs deterministic cleanup.
 
 ## Generators and Iterators
@@ -247,12 +253,17 @@ match command:
 ## Exception Handling
 
 - **Be specific.** Catch the narrowest exception type: `except ValueError:` not `except Exception:`.
+
 - **Never bare `except:`.** It catches `SystemExit`, `KeyboardInterrupt`, and `GeneratorExit`. At minimum use
   `except Exception:`.
+
 - **`except* ExceptionGroup`** (3.11+) for handling multiple concurrent exceptions from `TaskGroup` and similar.
+
 - **Wrap with context.** `raise AppError("context") from err` chains the original cause.
+
 - **Don't use exceptions for flow control.** `if key in dict:` not `try: dict[key] except KeyError:` (unless the miss is
   rare and lookup is expensive).
+
 - **Custom exceptions** inherit from a project-specific base that extends `Exception`:
 
   ```python
@@ -262,11 +273,15 @@ match command:
   ```
 
 - **Error strings:** lowercase, no trailing punctuation. They compose in chains: `"parse config: invalid format"`.
+
 - **`else` clause** runs only when no exception was raised — use for code that should execute on success but isn't part
   of the `try` body.
+
 - **`finally`** for unconditional cleanup — prefer context managers when possible.
+
 - **Exception groups (3.11+):** use `ExceptionGroup` to bundle multiple errors. Handle with `except*` which matches by
   type and re-raises unhandled exceptions.
+
 - **Add notes with `.add_note()`** (3.11+) to attach context without creating new exception types.
 
 ## Strings

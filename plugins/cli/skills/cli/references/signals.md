@@ -23,7 +23,9 @@ SKILL.md with full signal tables and implementation patterns.
 The most important signal to handle correctly:
 
 1. **Respond immediately.** Print a message ("Shutting down...") before starting cleanup.
+
 2. **Cleanup with a timeout.** Don't let cleanup hang forever. Set a deadline (e.g., 5 seconds).
+
 3. **Second Ctrl-C skips cleanup.** Tell the user what the second press will do:
 
    ```text

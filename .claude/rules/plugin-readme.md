@@ -24,13 +24,18 @@ Sections in this order:
    A mod's Claude Code badge states the minimum version it runs on and links to
    `https://claude.com/blog/claude-code-mods`. The XERJ badge appears only on a plugin that has a corpus on the XERJ
    Corpus Hub, named `xobotyi--cc-foundry-<plugin-name>` or `xobotyi--cc-foundry-<plugin-name>-<skill>`.
+
 2. Below the header, one or two sentences on what the user gets, stated as the outcome. Never open with a category label
    such as "Go language discipline: conventions, idioms, and toolchain".
+
 3. A sample of real output, when the plugin produces one this repository can cite: a commit from the log, the text a
    hook injects, a line a script prints. Link its source, then add one sentence on what the reader should notice. Never
    construct a sample; a plugin with no citable output skips this step.
+
 4. `## The Problem` — the failures the plugin fixes and what each costs the user, in at most three prose paragraphs.
+
 5. `## The Solution` — what each skill does, when it fires, and how the skills relate to each other.
+
 6. `## Installation` — prerequisites such as a Node version or a language-server binary, then the one-step command,
    which `claude plugin validate .` advises. No form for older Claude Code releases, since Claude Code updates itself,
    and no manual `cp` or `ln` installation:

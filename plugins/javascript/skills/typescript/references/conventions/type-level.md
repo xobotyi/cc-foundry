@@ -23,9 +23,11 @@ hovered.
 
 - **A naked type parameter distributes over a union.** `T extends string ? "s" : "o"` applied to `string | number` is
   `"s" | "o"`, evaluated per member. This is what makes `Exclude` and `Extract` work.
+
 - **Wrap both sides in a tuple to stop distribution**: `[T] extends [string] ? "s" : "o"` applied to `string | number`
   is `"o"`, evaluated once against the whole union. Reach for this whenever the question is about the union as a unit —
   "is this exactly `never`", "does this union contain only strings".
+
 - **`infer` binds inside the extends clause**, and takes a constraint since 4.7:
 
   ```ts
@@ -45,8 +47,10 @@ hovered.
   ```
 
   Producing `never` for a key removes it, which is how a mapped type filters.
+
 - **`+` and `-` add and remove modifiers**: `{ -readonly [K in keyof T]-?: T[K] }` produces the mutable, fully required
   form. `-?` removes optionality; without it, `Required` cannot be expressed.
+
 - **A homomorphic mapped type — one written `[K in keyof T]` — preserves `readonly`, optionality, and array and tuple
   shape.** Introducing a key remapping or mapping over a computed key set drops all of that, which is why a hand-rolled
   `Partial` sometimes turns an array into an object.
@@ -77,8 +81,10 @@ hovered.
 
 - **A conditional that wraps its recursive call stops far earlier than 1000** — under 50 for the `Deep` form above on
   both 6.0 and 7.0, because each level spends the budget twice, once on the conditional and once on the tuple spread.
+
 - **The fix for `TS2589` is an accumulator.** Rewrite so the recursive call is in tail position and the work accumulates
   in a second type parameter. Where that does not fit, cap the depth explicitly with a counter parameter.
+
 - **A large union multiplies against everything it touches.** A conditional distributed over a 200-member union
   evaluates 200 times, and a second conditional applied to each of those results multiplies again. Union size, not
   nesting depth, is what usually makes a build slow.

@@ -124,6 +124,7 @@ enum Status: string
 ### Properties and Visibility
 
 - **Explicit visibility on everything** — properties, methods, constants.
+
 - **Constructor promotion** for data-carrying classes:
 
   ```php
@@ -138,8 +139,11 @@ enum Status: string
   ```
 
 - **Readonly properties** (8.1+) for immutable state. Must have a type declaration.
+
 - **Readonly classes** (8.2+) — all properties implicitly readonly, no dynamic properties.
+
 - **Asymmetric visibility** (8.4+) — `public protected(set)` for publicly readable, internally writable properties.
+
 - **Property hooks** (8.4+) — `get`/`set` logic on properties. Use instead of trivial getter/setter methods.
   Incompatible with `readonly`.
 
@@ -172,11 +176,16 @@ enum Status: string
 ## Functions
 
 - **Early return.** Guard clauses first, happy path flat. Reduce nesting.
+
 - **One function, one job.** If the name contains "and", split it.
+
 - **Type all parameters and return types** on public functions.
+
 - **Named arguments** for functions with boolean flags or many optional parameters:
   `createUser(name: 'John', admin: true)`.
+
 - **`match` over `switch`** — `match` is an expression, uses strict comparison, and does not fall through.
+
 - **Pipe operator** (8.5+) for functional chaining:
 
   ```php
@@ -187,19 +196,26 @@ enum Status: string
   ```
 
 - **First-class callables** with `...` syntax: `array_map(strlen(...), $strings)`.
+
 - **Arrow functions** for short closures: `fn($x) => $x * 2`. Arrow functions capture by value, not by reference.
+
 - **Closures** for multi-statement callbacks. Use `use` to capture outer variables. Prefer `static function` /
   `static fn` when `$this` is not needed.
+
 - **Closures in constants** (8.5+) — static closures and first-class callables are valid in constant expressions,
   default values, and attributes.
 
 ## Error Handling
 
 - **Be specific.** Catch the narrowest exception type: `catch (InvalidArgumentException)` not `catch (Exception)`.
+
 - **Never bare `catch (\Throwable)` at arbitrary depths.** Use at application boundaries only (controllers, CLI entry
   points, queue workers).
+
 - **`throw` is an expression** (8.0+): `$value ?? throw new InvalidArgumentException()`.
+
 - **Chain exceptions.** `throw new AppException('context', previous: $e)` preserves the original cause.
+
 - **Custom exception hierarchy:**
 
   ```php
@@ -210,10 +226,14 @@ enum Status: string
 
 - **Prefer `\RuntimeException` subtree** for application errors. `\LogicException` subtree for programming errors (wrong
   arguments, unimplemented methods).
+
 - **Error strings:** lowercase, no trailing punctuation. They compose in chains: `"user not found: invalid ID format"`.
+
 - **`#[Deprecated]`** attribute (8.4+) on functions, methods, and constants to emit `E_USER_DEPRECATED` when called.
+
 - **`#[NoDiscard]`** attribute (8.5+) on functions whose return value must be consumed. Use `(void)` cast to
   intentionally suppress.
+
 - **`finally`** for unconditional cleanup. But prefer RAII-style patterns (destructors, resource wrappers) when
   possible.
 

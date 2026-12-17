@@ -88,6 +88,7 @@ and pathname expansion (glob characters match filenames). Both are silent and de
 
 - **Naming:** lowercase with underscores for local variables (`file_path`, `line_count`). UPPER_CASE for
   exported/environment variables and constants (`PATH`, `MAX_RETRIES`).
+
 - **Declare constants with `readonly`:**
 
   ```bash
@@ -103,9 +104,12 @@ and pathname expansion (glob characters match filenames). Both are silent and de
   ```
 
   Combined `local result=$(cmd)` masks the exit code — `local` always returns 0.
+
 - **Default values:** Use `${VAR:-default}` to provide defaults without modifying the variable. Use `${VAR:=default}` to
   set and use.
+
 - **Required variables:** Use `${VAR:?error message}` to abort if unset.
+
 - **Arrays for lists:** Use bash arrays instead of space-delimited strings.
 
   ```bash
@@ -130,6 +134,7 @@ and pathname expansion (glob characters match filenames). Both are silent and de
   ```
 
 - **Use `mktemp` for temp files.** Never hardcoded temp paths. Always clean up via trap.
+
 - **Error messages to stderr:**
 
   ```bash
@@ -138,16 +143,20 @@ and pathname expansion (glob characters match filenames). Both are silent and de
 
 - **Exit codes:** Return 0 for success, non-zero for failure. Use meaningful codes: 1 for general error, 2 for usage
   error, 64+ for application-specific errors (following sysexits convention).
+
 - **Never use `set -e` as a substitute for error handling.** It has many edge cases. Use it as a safety net, but still
   check critical commands explicitly.
 
 ## Functions
 
 - **Declare with `name() { ... }`** — no `function` keyword (it's not POSIX and adds nothing in bash).
+
 - **Use `local` for all function variables.** Bash functions share the caller's scope by default — every undeclared
   variable is global.
+
 - **Return values via exit code** (0 = success, non-zero = failure) or via stdout. Never rely on global variables for
   function output.
+
 - **Separate `local` declaration from command substitution:**
 
   ```bash
@@ -159,6 +168,7 @@ and pathname expansion (glob characters match filenames). Both are silent and de
 
 - **Put all functions before executable code.** Only `set` statements, source commands, and constants should precede
   function definitions.
+
 - **Use `main` for scripts with multiple functions.** Call `main "$@"` as the last line. This keeps the entry point
   obvious and lets all variables be local.
 
@@ -176,6 +186,7 @@ and pathname expansion (glob characters match filenames). Both are silent and de
 
 - **Use `[[ ]]` in bash** — it prevents word splitting, supports `&&`/`||` inside the test, and enables pattern/regex
   matching. In POSIX sh, use `[ ]` with all variables quoted.
+
 - **Use `(( ))` for numeric comparisons:**
 
   ```bash
@@ -183,8 +194,11 @@ and pathname expansion (glob characters match filenames). Both are silent and de
   ```
 
   In POSIX sh: `[ "$count" -gt 10 ]`.
+
 - **Use `==` in `[[ ]]` and `=` in `[ ]`** for string equality.
+
 - **Test empty/non-empty explicitly:** `[[ -z "$var" ]]` and `[[ -n "$var" ]]` — not `[[ "$var" ]]`.
+
 - **Never use `&&`/`||` as if/then/else:**
 
   ```bash
@@ -214,6 +228,7 @@ and pathname expansion (glob characters match filenames). Both are silent and de
   ```
 
   The `IFS=` prevents leading/trailing whitespace trimming. The `-r` prevents backslash interpretation.
+
 - **Use process substitution to avoid subshell variable loss:**
 
   ```bash
@@ -251,9 +266,12 @@ and pathname expansion (glob characters match filenames). Both are silent and de
 
 - **Use `getopts` for short options.** It is POSIX, handles combined flags (`-vf`), and manages `OPTARG`/`OPTIND`
   correctly.
+
 - **Use manual parsing for long options.** `while (( $# > 0 )); do case` loop with explicit `--` handling.
+
 - **Always handle `--`** to end option processing — prevents filenames starting with `-` from being interpreted as
   options.
+
 - **Always use `--` when passing variables to commands:**
 
   ```bash
@@ -271,13 +289,17 @@ and pathname expansion (glob characters match filenames). Both are silent and de
 
 - **Provide a `usage()` function** for any script that takes arguments. Print to stderr and exit with code 64
   (EX_USAGE).
+
 - **Validate arguments early.** Check counts, types, file existence before starting work.
+
 - **Detect stdin vs terminal:** `[[ -t 0 ]]` tests whether stdin is a terminal.
 
 ## Formatting
 
 - **Indent with 2 spaces.** No tabs (except in `<<-` heredocs).
+
 - **Maximum line length: 80 characters.** Use `\` continuation or heredocs for long strings.
+
 - **`; then` and `; do` on the same line** as `if`/`for`/`while`:
 
   ```bash
@@ -295,6 +317,7 @@ and pathname expansion (glob characters match filenames). Both are silent and de
   ```
 
 - **Use `$(command)` not backticks.** `$()` nests cleanly and is readable. Backticks require escaping and don't nest.
+
 - **Prefer `${var}` braces** for all variables except positional parameters (`$1`-`$9`) and special parameters (`$?`,
   `$#`, etc.).
 
@@ -314,6 +337,7 @@ and pathname expansion (glob characters match filenames). Both are silent and de
 ## ShellCheck Integration
 
 - **Run ShellCheck on all scripts.** It catches quoting errors, portability issues, and common pitfalls automatically.
+
 - **Use a directive comment for intentional violations:**
 
   ```bash

@@ -150,6 +150,7 @@ Cause: no sequential workflow, no explicit completion criteria, no verification 
 Fix:
 
 - Add numbered steps marked "complete in order before returning".
+
 - Add a completion checklist at the end of the system prompt:
 
   ```text
@@ -343,7 +344,9 @@ Fix:
 
 - Valid values: `"user"` (loads `~/.claude/settings.json`), `"project"` (loads `.claude/settings.json`), `"local"`
   (loads `.claude/settings.local.json`).
+
 - In the Python SDK, `setting_sources=[]` takes effect from 0.1.60; 0.1.59 and earlier treat it as omitted.
+
 - A skill, agent, or CLAUDE.md file that fails to load under an explicit list sits in a source the list leaves out.
 
 ### `allowedTools` not including required tools
@@ -361,7 +364,9 @@ Fix:
   ```
 
 - Tool names are case-sensitive and must match exactly.
+
 - Cross-reference the agent's system prompt workflow steps against `allowedTools` before running.
+
 - If using `disallowedTools` alongside `allowedTools`, `disallowedTools` takes precedence — check for conflicts.
 
 ### SDK agent exits without completing task

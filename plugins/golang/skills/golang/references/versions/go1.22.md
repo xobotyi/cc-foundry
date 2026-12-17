@@ -7,6 +7,7 @@ routing expressive enough to replace most third-party routers.
 
 - **Loop variables are per-iteration.** Each iteration of a `for` loop creates new variables. A goroutine or closure
   that captures the loop variable now sees that iteration's value.
+
 - **`for` ranges over integers.** `for i := range 10` iterates `0` through `9`.
 
   ```go

@@ -189,6 +189,7 @@ The ambient forms stay legal: `declare enum` and a `declare namespace` holding o
 - **Discriminated unions over optional-property bags.** `{ ok: true; data: T } | { ok: false; error: E }` makes the two
   impossible states unrepresentable; `{ ok: boolean; data?: T; error?: E }` permits both and forces a check at every
   read.
+
 - **Close every exhaustive switch with a `never` assignment**, so adding a union member breaks the build at each site
   rather than falling through at runtime:
 
@@ -201,11 +202,15 @@ The ambient forms stay legal: `declare enum` and a `declare namespace` holding o
 
 - **Write the type predicate explicitly on an exported guard.** Inference (5.5) covers a one-`return` function that does
   not mutate its parameter, and stops covering it after an ordinary edit.
+
 - **A truthiness check never infers a predicate**, and correctly so — `!!score` returns `false` for a valid `0`. Write
   `score !== undefined`.
+
 - **`in` widens when the property is optional.** If `Human` declares `swim?()`, then `"swim" in animal` narrows to
   `Fish | Human`. Discriminate on a required literal property.
+
 - **`typeof x === "object"` admits `null`.** Check `x !== null` first.
+
 - **A narrowing does not survive a call, an `await`, or a re-read of a mutable property.** Copy the narrowed value into
   a `const`.
 
@@ -217,6 +222,7 @@ predicate and assertion-function contracts, and each gotcha with its mechanism.
 
 - **A union of string literals replaces an enum.** `type Status = "active" | "inactive"` is erasable, needs no import at
   the use site, and narrows without a runtime object.
+
 - **Where a runtime object is genuinely needed** — iteration, reverse lookup, a namespace for related constants — use a
   `const` object with `satisfies` and derive the type:
 

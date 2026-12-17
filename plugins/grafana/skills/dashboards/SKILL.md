@@ -65,6 +65,7 @@ work surgically with `jq`. Full recipe catalog: `json-surgery.md`.
 
 2. **Edit surgically.** Single field → targeted jq mutation on the selected path. Substantial panel work → extract the
    panel to a small file, edit that, splice it back. Select panels by `.id`, never by title.
+
 3. **Validate.** `jq empty` for syntax, then a semantic diff against the pre-edit copy
    (`diff <(jq -S . before) <(jq -S . after)`) — it must show exactly the intended change and nothing else.
 

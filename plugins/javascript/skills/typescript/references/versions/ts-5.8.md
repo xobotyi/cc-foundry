@@ -39,6 +39,7 @@ CommonJS file `require()` an ES module.
 
 - **`--module node18`** is a fixed point of reference for Node.js 18: it forbids `require()` of ESM and permits the
   `assert` import-assertion syntax, which is the opposite of `nodenext` on both counts.
+
 - **`--libReplacement`** controls the lookup for `@typescript/lib-*` packages that substitute the default `lib` files.
   Setting it to `false` removes a failed module resolution and a watch target from every run.
 

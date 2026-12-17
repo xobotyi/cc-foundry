@@ -67,6 +67,7 @@ screen.getByRole('link', { name: /about/i });
 ### Rules
 
 - **Use `getBy` by default.** It throws a helpful error with the full DOM if the element isn't found.
+
 - **Use `queryBy` ONLY to assert non-existence:**
 
   ```tsx
@@ -150,7 +151,9 @@ await waitFor(() => {
 ### waitFor Rules
 
 - **Put one assertion per `waitFor` callback.** Multiple assertions cause slower failure detection.
+
 - **Never put side-effects in `waitFor`.** The callback may run multiple times. Fire events outside, assert inside.
+
 - **Prefer `findBy` over `waitFor` + `getBy`:**
 
   ```tsx
