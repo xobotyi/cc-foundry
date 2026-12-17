@@ -44,7 +44,8 @@ process (Research → Scaffold → Write → Ship).
 **Skill structure:**
 
 - Router pattern: SKILL.md routes to `references/` for detailed content
-- SKILL.md must be behaviorally self-sufficient; route only lookup-oriented depth to `references/`. No hard line cap —
+- SKILL.md must be behaviorally self-sufficient for what every run needs; conditional behavior and lookup depth route
+  to `references/` behind a pointer that states the load condition. No hard line cap —
   length is governed by the deletion test, not a line budget (see [ADR 1.2](/design-docs/adr/1.2-skill-md-length.md))
 
 **Auditing prompt text:**
