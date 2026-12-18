@@ -16,7 +16,11 @@
 		"Building an AI de-smeller (measured thresholds, corpus caveats)": "https://solmaz.io/ai-de-smeller",
 		"16,000 Substack articles: negative-parallelism prevalence over time": "https://wonderingaboutai.substack.com/p/i-analyzed-16000-articles-to-find",
 		"blader/humanizer (prior art: 29-rule playbook)": "https://raw.githubusercontent.com/blader/humanizer/main/SKILL.md",
-		"conorbronsdon/avoid-ai-writing (prior art: triage, context profiles, carve-outs)": "https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/SKILL.md"
+		"conorbronsdon/avoid-ai-writing (prior art: triage, context profiles, carve-outs)": "https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/SKILL.md",
+		"Contrasting Linguistic Patterns in Human and LLM-Generated News Text (numerals in news leads)": "https://arxiv.org/abs/2308.09067",
+		"Too Many Digits? False Precision in Language-Model Calculations": "https://arxiv.org/abs/2612.02818",
+		"Round Numbers Can Sharpen Cognition (rounding and estimation)": "https://www.microsoft.com/en-us/research/publication/round-numbers-can-sharpen-cognition/",
+		"ONS content style guide: rounding by audience": "https://service-manual.ons.gov.uk/content/numbers/rounding"
 	},
-	"lastFetched": "2026-08-30T17:53:33.820Z"
+	"lastFetched": "2026-12-18T14:55:55.178Z"
 }

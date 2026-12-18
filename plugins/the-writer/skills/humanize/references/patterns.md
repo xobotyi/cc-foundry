@@ -27,7 +27,8 @@ a reader who is not there.
 - **Canned assurance** — text asserting its own compliance, sourcing, or neutrality: "this is fully supported by
   reliable sources", "in line with the guidelines". Delete; the work either holds or does not.
 - **Didactic disclaimers** — "it is important to note that", advice to an imagined reader about safety, jurisdiction, or
-  controversy that the document never needed. Delete.
+  controversy that the document never needed. Delete. A true caveat stamped on every section or page is the same move:
+  state it one time, where the reader first needs it.
 - **Reasoning scaffold** — "Let me think through this", "Step 1:", "Breaking this down" surviving into final text. Keep
   the conclusion, delete the scaffold.
 - **Recap closers** — "In summary", "Overall", a section ending by restating itself, a paragraph closing with "Whether
@@ -82,8 +83,8 @@ Rhetorical shapes that perform deliberation without committing to a claim.
 - **Hedging verbs as padding** — "ensures", "supports", "reflects", "highlights" gluing a subject to an unearned
   benefit. Say what the thing does, with evidence, or cut it.
 
-- **Intensifiers without evidence** — "significantly", "effectively", "seamlessly", "dramatically", "robust". Back it
-  with a number or delete it.
+- **Intensifiers without evidence** — "significantly", "effectively", "seamlessly", "dramatically", "robust". Delete it,
+  or state the effect the reader will see, with a figure only where that reader can use one.
 
 - **False ranges** — "from X to Y" where X and Y are not on one scale ("from the Big Bang to dark matter"). List the
   items, or name the real dimension.
@@ -143,6 +144,10 @@ only wording leaves the global gap open.
   `Each` or `Every`, by prepending a connective or a fronted adverb ("Additionally,", "Notably,", "In practice,"), or by
   dropping the article: each swaps one tell for another. An article is the ordinary way to open a sentence, so aim at
   the human share and not at zero.
+- **Over-packed sentences** — a noun that carries two or three embedded clauses, a dropped "that", a run of examples
+  set off only by commas so that it reads as more items of the list around it. Joining sentences repairs an article-led
+  run, and this is that repair carried past what one read can parse. Split at the clause that holds a second claim,
+  restore the "that", and set the examples off with "such as" or a colon.
 - **Reshuffling immunity** — paragraphs so self-contained they could be reordered without breaking the text. Make each
   depend on the one before, or merge them.
 - **The treadmill** — one idea restated: "In other words", "Put simply", "Essentially". Ask what is new in each
@@ -166,6 +171,46 @@ Artifacts of the pipeline. No judgment: remove.
 - **Invisible characters** — zero-width space and joiner (U+200B, U+200D), soft hyphen (U+00AD), byte-order mark,
   homoglyphs. Normalize.
 - **Broken markup** — hallucinated templates, invalid syntax, markdown left in a format that does not render it.
+
+## 7. Written from the work
+
+An agent that did the work writes from inside it, in the order the work went and in the words the code uses. Every
+sentence is true, and the text answers "what was done, and how do we know" where its reader asked "what changes for me,
+and what do I do". Name the reader first. Each pattern here is the substance of some other text, so the reader decides
+every call, and the fix starts from what that reader does after reading.
+
+- **Proof of work** — detail that reports the writer's work to whoever assigned it. Its forms: the setup of an
+  experiment ("on ten benchmark changes", "40 runs per arm"), counts from one run ("412 of 1,350 replayed calls"),
+  in-between values ("4,096 of about 60,000 prompt tokens"), a limit or a setting the reader never sets, the model,
+  tool, or engine version used on the way, and a result of no effect spelled as two near-equal percentages. Sort each
+  specific by what the named reader does with it, and list each one you remove in the account, so the author keeps it
+  where the evidence lives: a tracker item, a linked report, an appendix. Point the text at that place only when it
+  exists. In a text whose reader checks the method, such as a benchmark report, a methods section, an incident timeline,
+  or an evidence file, the same detail is the substance and none of it is marked.
+  - **Acts on it, sets it, or types it** — the version a behavior needs, a default, a limit that the reader's own
+    input or configuration reaches. Keep it exact. A limit on a call that only the product makes is not one.
+  - **Feels it in their own use** — the size of an effect. Keep it at the precision the reader would notice, with a
+    word that marks the rounding: "about a fifth", "about 97%".
+  - **Only learns that the work was done** — take the figure out and state the result in words. A result of no effect
+    takes one sentence without figures.
+- **Internals as news** — a change told as the mechanism inside the product: the schema field that became nullable, the
+  order of the properties in a request, the prompt that was reworded. The reader can touch none of it. State what
+  behaves differently in terms of what the reader sees, runs, or configures, and keep the clause of mechanism that
+  explains a behavior the reader will meet. In a commit message, a design record, or a postmortem the mechanism is the
+  substance.
+- **Working vocabulary** — a term from the code or the session used as if the reader knew it: a stage name, an internal
+  role, a label coined during the work ("the warm pool", "the second-pass gate"). Use the reader's word for the thing,
+  define the term where it first appears, or link the page that defines it. A term the readers of the document work
+  with every day is theirs and stays.
+- **Backstory first** — the old behavior, the defect, and the investigation ahead of the new behavior, in the order the
+  work happened. Open on what is true now. Keep one sentence of the old behavior after it where the reader saw the
+  symptom and will search for it, or has something to clean up.
+- **Buried action** — the step the reader must take sits in the middle of a paragraph, after the mechanism, or nowhere:
+  a removed flag, a changed default, an order of deployment. Move it to where a reader who skims meets it, with the
+  step and its order. When the source names a consequence and no step, report the gap and never invent the step.
+- **Every exception at the weight of the rule** — each edge case the implementation handles gets a sentence beside the
+  main rule, at its weight. State the rule first and alone, then group the exceptions a reader can reach. Propose to
+  the author which of the others belong on a reference page, where a reader searches for the exact case.
 
 ## Vocabulary
 

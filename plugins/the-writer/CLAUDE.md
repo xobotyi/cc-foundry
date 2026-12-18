@@ -15,9 +15,10 @@ quality (covered by the-workflow).
 
 ## Conventions
 
-- `humanize` groups tells by the post-training pressure that produces them — performed helpfulness, unearned
-  significance, hedged commitment, markdown in prose, assembly over composition, machine residue. A new pattern joins a
-  mechanism; a tell with no mechanism behind it ships in neither the skill nor the catalog
+- `humanize` groups tells by the pressure that produces them — six from post-training (performed helpfulness, unearned
+  significance, hedged commitment, markdown in prose, assembly over composition, machine residue) and one from the
+  agent's position inside the work it describes (written from the work). A new pattern joins a mechanism; a tell with no
+  mechanism behind it ships in neither the skill nor the catalog
 - Every threshold the skill states traces to a measurement in `skills/humanize/references/baselines.md`, with its corpus
   size and the author's own caveat. A number with no source does not go in, and a marker that failed to replicate is
   recorded as failed rather than dropped

@@ -175,6 +175,65 @@ Two rules travel with the lists. A word's overuse never transfers to its synonym
 nothing about `emphasize`, and the figurative use is the tell while the literal one is not. Density carries the signal —
 one or two of these words is coincidence, many of them many times is the strongest lexical evidence available.
 
+## Text written from the work
+
+No measurement supports a threshold for the seventh mechanism, and the skill states none. A literature search in
+December 2026 found no study that counts figures, precision, or method detail in agent-written release notes, pull
+request descriptions, or documentation against human writing of the same genre, and no field guide that names the
+pattern. The reader test in the skill is a judgment of its maintainers. A reading of one product's text and a set of
+headless runs stand behind it, and neither turns it into a rate.
+
+**The reading.** In December 2026 the maintainers had 31 changelog entries and 22 documentation pages of one software
+product read in full: about 78,000 words, all drafted by coding agents. Three instances of Claude Opus 5.5 each took a
+disjoint part, with open questions about what costs the reader, no list of tells, and no access to this skill. They
+reported these habits, counted by the files that show them:
+
+- **Validation figures that feed no choice of the reader** — 15 of 31 changelog entries.
+- **Internals told as the news** — 25 of 31 entries.
+- **Internal terms with no definition** — 18 of 31 entries.
+- **Old behavior ahead of the new** — 22 of 31 entries.
+- **A step for the reader left implicit, or outside the callout that such steps get** — 11 of 31 entries.
+- **Edge cases at the weight of the rule** — 8 of the 16 entries one reader took, and 12 of 22 pages.
+- **One caveat repeated across sections or pages** — 6 of those 16 entries, and 14 of 22 pages.
+- **Sentences packed past one read** — 12 of 31 entries.
+
+The readers were models and not the engineers who use the product, and nobody recounted their counts. All the text is
+one product's, drafted by one team's agents, with no human-written set beside it. The counts show that the habits
+recur, and nothing about whether people write otherwise.
+
+**The runs.** Headless runs on Claude Fable 5.2, December 2026, three per arm, with the skill before and after the
+seventh mechanism:
+
+- **Reviewing a changelog entry** of about 1,900 words that holds about 30 figures from experiments. Before, all three
+  runs rated the draft strong and named those figures as the reason. After, all three rated it strong, marked every
+  figure about the setup of an experiment and every in-between value, and kept the effect sizes and the version
+  numbers. The limits of a call that only the product makes were marked in all three, and the version of an internal
+  engine in two.
+- **Reviewing a benchmark report** of about 300 words. After the change, no run of three marked a figure as a tell.
+- **Drafting a release note from working notes.** The drafts held 35 to 38 figures in 357 to 376 words before, and 15
+  to 21 figures in 267 to 287 words after. The version requirement, the defaults, and the flag from the notes survived
+  in all six drafts.
+
+Three texts are the whole fixture set, and nobody rated the outputs for readability.
+
+What is measured sits beside the question:
+
+- **More numerals in generated news leads.** Across six models from three families, model output "use[s] more numbers,
+  symbols and auxiliaries" than human news text (`https://arxiv.org/abs/2308.09067`, Artificial Intelligence Review,
+  2024). The measure is a part-of-speech frequency in one genre, which is no density of figures and says nothing about
+  whether a reader used them.
+- **Digits past what the inputs justify.** In 180 calculations put to three models, 32.4% to 43.9% of the answers to a
+  neutral prompt carried more digits than the inputs supported, while nearly all were numerically correct
+  (`https://arxiv.org/abs/2612.02818`, December 2026). These are calculation tasks and not prose.
+- **Round numbers serve a reader who estimates.** In a pre-registered randomized experiment, people who read news
+  stories with round numbers estimated the precise values better than people who read the precise numbers
+  (`https://www.microsoft.com/en-us/research/publication/round-numbers-can-sharpen-cognition/`, CHI 2022). The study
+  rounds figures in news snippets and never removes one.
+- **Precision set by the audience is published practice.** The content style guide of the UK Office for National
+  Statistics says "Always use the lowest level possible for the intended user", and gives one count as 260,000 for a
+  citizen, 264,300 for a decision-maker, and 264,337 for an expert analyst
+  (`https://service-manual.ons.gov.uk/content/numbers/rounding`). That is guidance and no measurement.
+
 ## Floors this skill chooses
 
 The corpora normalize per 1,000 words and report shares over whole documents, and neither publishes a minimum sample.
@@ -205,6 +264,10 @@ to change, and the numbers above say a strong draft should be changed very littl
 Unmeasured tells worth watching without a threshold: `quiet` as a soft intensifier ("quiet confidence", "quietly
 growing"), a "Why it matters" paragraph appearing unprompted, and unsolicited validation openers ("You're not imagining
 it"). Each rests on dated practitioner observation with no corpus behind it.
+
+Three more came from one reader of the product text described under "Text written from the work", and stay unmeasured:
+a ban on misuse that no human reader would attempt, in 9 of 22 documentation pages; a sentence that lists six to nine
+nouns at one weight, in 10 of 22; and an abstract subject with a figurative verb, in 6 of 15 changelog entries.
 
 ## Negative parallelism over time
 
