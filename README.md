@@ -106,7 +106,7 @@ approve them. [Read more](plugins/the-workflow/)
 ### the-writer
 
 Agent prose carries tells, and readers discount the substance along with the style. The `humanize` skill traces them to
-the post-training pressures that produce them, and decides whether a text should be edited before it decides what to
+the pressures that produce them, and decides whether a text should be edited before it decides what to
 edit. [Read more](plugins/the-writer/)
 
 ### open-source

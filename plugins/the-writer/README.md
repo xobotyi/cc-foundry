@@ -26,8 +26,9 @@ everything it is handed damages the best text it touches.
 
 ## The Solution
 
-`the-writer` treats AI-sounding prose as a symptom of what post-training rewarded, and it decides whether to edit before
-deciding what to edit.
+`the-writer` treats AI-sounding prose as a symptom with causes: six mechanisms that post-training rewarded, and a
+seventh that comes from the agent's position inside the work it describes. It decides whether to edit before deciding
+what to edit.
 
 The mechanisms:
 
@@ -37,6 +38,7 @@ The mechanisms:
 - **Markdown in prose** — structural training leaking into text that is not a chat reply
 - **Assembly, not composition** — sentences placed beside each other instead of built on each other
 - **Machine residue** — citation tokens, placeholders, tracking parameters, invisible characters
+- **Written from the work** — the text follows what the agent did and measured where the reader came for the outcome
 
 An agent that knows the mechanisms catches variants no list contains, and knows when not to edit — because clusters
 convict while single tells do not, and because a strong draft is measurably better left alone.
@@ -65,6 +67,9 @@ Removes AI-writing tells from prose, prevents them while drafting, and reviews s
   sentences that open on an article, and a repeated negative parallelism. Each ratio needs a denominator first — ten
   bullets, 500 words, a paragraph of at least two sentences, twenty sentences — and yields no mark below it. Em-dash
   density calibrates drafting instead, since human rates are wide enough to swallow most model rates measured
+- **Answer to the reader** — name who reads the text and what they do after it, then keep a figure, a setting, a
+  version, or an internal term only where that reader uses it. The setup of an experiment is noise in a release note
+  and substance in a benchmark report
 - **Acquit deliberately** — perfect grammar, formal vocabulary, contraction density, and even sentence lengths are not
   evidence, and the skill says so with the measurements behind it
 
