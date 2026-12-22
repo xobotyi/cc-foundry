@@ -23,7 +23,8 @@ Memory holds facts: about you, about the project's situation, about external sys
 in CLAUDE.md, where you can see and edit them. The plugin acts at three points.
 
 **When the agent writes memory.** The agent saves and removes memory entries only through two tools the plugin adds; the
-plugin refuses any other write to the memory directory. The save tool takes the entry together with its anchors, what in
+plugin refuses any other write to the memory directory, and rewrites the memory section of the system prompt so that the
+agent starts with these tools. The save tool takes the entry together with its anchors, what in
 the session shows the fact: your exact words, a file the session read, a page it fetched, or a command it ran. The
 plugin confirms that each anchor is really in the session and refuses an entry with none it can find; whether an anchor
 shows the fact is for sift to judge. The tool refuses guidance on how to work saved as `feedback`, the type Claude Code
@@ -120,8 +121,9 @@ note to check it first.
 - The gate that refuses other writes to the memory directory matches text. A write through a symlinked directory, a
   script, or an unusual spelling of a path or a command can pass it.
 - Sift runs the `claude` command, so it needs `claude` on the `PATH` of your session.
-- On a machine with managed settings, recall passes the plugin by, unless the managed settings themselves enable the
-  plugin.
+- On a machine with managed settings, recall and the system prompt pass the plugin by, unless the managed settings
+  themselves enable the plugin. The agent then often tries to write a memory file directly, is refused, and saves the
+  entry with the plugin's tool on its second try.
 - Entries written before the plugin have no recorded anchors. Sift keeps a fact only when your messages in the
   transcript of the session that wrote it, a file it reads, or a page the entry links confirm it; once Claude Code has
   deleted that transcript, your words are gone from the evidence. Rules from that time wait for the skill instead.

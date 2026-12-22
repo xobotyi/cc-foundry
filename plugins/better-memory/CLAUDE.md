@@ -100,9 +100,11 @@ Run every command in this file from the repository root.
 
   - A failure inside the gate refuses a memory write and passes any other call.
 - The write rules are the `write_entry` description; Write and Edit carry a one-line pointer to the tools through
-  `tool.describe`. Claude Code's own auto-memory section of the system prompt tells the model to write entries with
-  Write. The mod leaves that section unchanged until a transcript shows the gate refusing a Write or Edit into memory,
-  or an entry of type `feedback`.
+  `tool.describe`. A REPL-mode session shows the model no tool description before it asks for one, so a `prompt.section`
+  hook replaces the `memory` section of the system prompt, which tells the model to write the files itself and names a
+  `feedback` type. `memorySectionOf` names the two tools, says what to save, and keeps the text of
+  `CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES`. The hook leaves the section unchanged when `CLAUDE_COWORK_MEMORY_GUIDELINES`
+  replaces it, and when its text does not name the session's memory directory, because it then describes another store.
 - Sift is a child `claude -p` process the mod starts with `$.process.spawn`: no setting sources, no MCP servers, auto
   memory off, Read, Grep, and Glob as its only tools under `bypassPermissions`, Opus at medium effort, a $5 budget, and
   `SIFT_PROMPT` as its whole system prompt. It is not an agent of the session because Claude Code runs a mod's agent
@@ -181,8 +183,9 @@ Run every command in this file from the repository root.
   it.
 - An entry written before the plugin has no recorded anchors, so it stays only when its session transcript, a file sift
   reads, or a page the entry links backs it.
-- On a machine with managed settings, a mod outside the managed tier gets no `prompt.attachment` event, so recall shows
-  every entry, candidates included, with no note and no count.
+- On a machine with managed settings, a mod outside the managed tier gets no `prompt.*` event. Recall then shows every
+  entry, candidates included, with no note and no count, and the system prompt still tells the model to write the files,
+  so the gate refuses a first write that the model then repeats through `write_entry`.
 
 ## Plugin Scope
 
@@ -198,6 +201,10 @@ Run every command in this file from the repository root.
 - Sift runs Opus at medium effort. Opus at low effort and Sonnet at medium effort open too few files to confirm file
   anchors: on four real stores, both removed all 10 entries that Opus at medium effort promoted on file anchors. Change
   the model or the effort only after a run on real stores keeps the entries that Opus at medium effort promotes.
+- Change `memorySectionOf` only after an A/B run on Fable 5.2 in REPL mode, where Claude Code's own section makes the
+  first write a refused one; Opus 5.6 finds the tools with either text. Set `CLAUDE_COWORK_MEMORY_GUIDELINES` to the new
+  text to put it in place of the section, and `autoMemoryDirectory` through `--settings` to a scratch directory. Start
+  interactive sessions, because `claude -p` runs without REPL mode (verified on 2.1.356).
 - Hook engine events, never `classic.*`. A `prompt.*` hook only adds to what the mod does without it: on a machine with
   managed settings, the built-in `cc-plugin-sec-default` passes `prompt.*` past every mod outside the managed tier, and
   the engine announces each skipped hook in the session (verified on 2.1.319).

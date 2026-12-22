@@ -62,10 +62,10 @@ kind the project level takes precedence over the machine level.
 
 - **Mod** — owns the memory directory: entries are written and removed only through its tools, `write_entry` and
   `remove_entry`, which carry the write rules in their descriptions and which the mod allows without a permission
-  prompt; refuses Write, Edit, and shell commands that change the directory (a managed plugin passes every `prompt.*`
-  event past mods on this machine, so the built-in memory prompt that names Write stays); refuses entries of the
-  guidance type; records candidates; fails closed; owns `MEMORY.md`; logs reads of memory files; lists open instruction
-  proposals in `MEMORY.md`; triggers sift at idle when there is work.
+  prompt; refuses Write, Edit, and shell commands that change the directory; replaces the memory section of the system
+  prompt, which names a direct write, with one that names the tools; refuses entries of the guidance type; records
+  candidates; fails closed; owns `MEMORY.md`; logs reads of memory files; lists open instruction proposals in
+  `MEMORY.md`; triggers sift at idle when there is work.
 - **Plugin file** — `~/.claude/projects/<key>/better-memory/`: entry records (state, scope, origin anchor, evidence
   anchors, reads), instruction proposals, and sift reports, which hold the text of every deleted entry.
 - **Anchors** — the origin anchor records where an entry was written: the session, the round, and the Write call's
