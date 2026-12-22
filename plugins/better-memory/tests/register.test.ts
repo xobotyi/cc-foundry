@@ -62,12 +62,21 @@ const RUST_ENTRY = {
 	anchors: [{quote: "I'm new to Rust"}],
 };
 
+/** Claude Code's memory section, cut to the parts the mod's gate contradicts. */
+const BUILT_IN_SECTION = `# Memory
+
+You have a persistent file-based memory at \`${MEMORY}/\`. This directory already exists — write to it directly with the Write tool.
+
+metadata:
+  type: user | feedback | project | reference`;
+
 type File = {text: string; mtimeMs: number};
 
 type Machine = {
 	readonly files?: Readonly<Record<string, string>>;
 	readonly mtimes?: Readonly<Record<string, number>>;
 	readonly settings?: {readonly cleanupPeriodDays?: number; readonly autoMemoryEnabled?: boolean};
+	readonly env?: Readonly<Record<string, string>>;
 	readonly tools?: readonly ToolInfo[];
 	readonly isTerminal?: boolean;
 	readonly userMessages?: readonly string[];
@@ -115,7 +124,7 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	};
 	const store = new Map<string, unknown>();
 
-	mock.env(on, {HOME});
+	mock.env(on, {HOME, ...machine.env});
 	on('session.start', ($, e) => ({cwd: e.cwd}));
 	on('session.id', () => ({value: SESSION}));
 	on('session.surfaces', () => ({value: machine.isTerminal === true ? ['terminal' as const] : []}));
@@ -128,6 +137,7 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	}));
 	on('turn.complete', ($, e) => ({text: e.answer}));
 	on('prompt.attachment', ($, e) => ({text: e.text}));
+	on('prompt.section', ($, e) => ({text: e.text}));
 	on('turn.start', ($, e) => ({turnId: e.turnId}));
 	on('session.turns', () => ({value: (machine.userMessages ?? []).length}));
 	on('session.messages', ($, e) => ({
@@ -440,6 +450,71 @@ describe('the write gate', () => {
 
 		expect(own.decision).toBe('allow');
 		expect(other.decision).toBe('ask');
+	});
+});
+
+describe('the memory section of the system prompt', () => {
+	test('names the tools of the mod in place of a direct write', async ($, on) => {
+		machineOf(on);
+		await $.session.start(HEADLESS);
+
+		const {text} = await $.prompt.section({name: 'memory', text: BUILT_IN_SECTION});
+
+		expect(text).toContain(MEMORY);
+		expect(text).toContain(WRITE);
+		expect(text).toContain(REMOVE);
+		expect(text).not.toContain('write to it directly');
+		expect(text).not.toContain('feedback');
+	});
+
+	test('keeps the extra guidelines the environment adds to it', async ($, on) => {
+		const extra = 'Write entries in English.';
+		machineOf(on, {env: {CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES: extra}});
+		await $.session.start(HEADLESS);
+
+		const {text} = await $.prompt.section({name: 'memory', text: `${BUILT_IN_SECTION}\n\n${extra}`});
+
+		expect(text).toContain(WRITE);
+		expect(text).toContain(extra);
+	});
+
+	test('keeps a section that the environment replaces', async ($, on) => {
+		const text = `# Memory\n\nThe memory of the project is in ${MEMORY}/.`;
+		machineOf(on, {env: {CLAUDE_COWORK_MEMORY_GUIDELINES: text}});
+		await $.session.start(HEADLESS);
+
+		const section = await $.prompt.section({name: 'memory', text});
+
+		expect(section.text).toBe(text);
+	});
+
+	test('stays out of the prompt when Claude Code leaves it out', async ($, on) => {
+		machineOf(on);
+		await $.session.start(HEADLESS);
+
+		const section = await $.prompt.section({name: 'memory', text: null});
+
+		expect(section.text).toBeNull();
+	});
+
+	test("keeps Claude Code's text when it does not name the memory directory of the project", async ($, on) => {
+		machineOf(on);
+		await $.session.start(HEADLESS);
+		const text = `# Memory\n\nYour memory stores are mounted at \`${MEMORY}-stores/\`.`;
+
+		const section = await $.prompt.section({name: 'memory', text});
+
+		expect(section.text).toBe(text);
+	});
+
+	test('leaves every other section unchanged', async ($, on) => {
+		machineOf(on);
+		await $.session.start(HEADLESS);
+		const text = `The project keeps its memory in ${MEMORY}.`;
+
+		const section = await $.prompt.section({name: 'env_info_simple', text});
+
+		expect(section.text).toBe(text);
 	});
 });
 
@@ -1426,6 +1501,9 @@ describe('settings', () => {
 		const observed = machineOf(on, {tools: [{name: 'mcp__other__send', description: 'Sends.', mcp: true}]});
 		await $.session.start(HEADLESS);
 
+		const section = await $.prompt.section({name: 'memory', text: BUILT_IN_SECTION});
+
+		expect(section.text).toBe(BUILT_IN_SECTION);
 		expect(observed.registered).toEqual([]);
 		expect(filesUnder(observed, DATA)).toEqual([]);
 	});
