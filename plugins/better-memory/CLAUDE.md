@@ -212,7 +212,9 @@ Run every command in this file from the repository root.
 - Change `memorySectionOf` only after an A/B run on Fable 5.2 in Code Mode, where Claude Code's own section makes the
   first write a refused one; Opus 5.6 finds the tools with either text. Set `CLAUDE_COWORK_MEMORY_GUIDELINES` to the new
   text to put it in place of the section, and `autoMemoryDirectory` through `--settings` to a scratch directory. Start
-  interactive sessions, because `claude -p` runs without Code Mode (verified on 2.1.356).
+  interactive sessions, or turn Code Mode on for `claude -p` with
+  `--settings '{"env":{"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE":"1"}}'`; `claude -p` ignores the variable in the shell
+  environment (verified on 2.1.356).
 - Hook engine events, never `classic.*`. A `prompt.*` hook only adds to what the mod does without it: on a machine with
   managed settings, the built-in `cc-plugin-sec-default` passes `prompt.*` past every mod outside the managed tier, and
   the engine announces each skipped hook in the session (verified on 2.1.319).
