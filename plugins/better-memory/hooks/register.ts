@@ -310,6 +310,9 @@ const UNVERIFIED_NOTE =
 	'better-memory: sift has not confirmed this memory entry. Treat it as unverified, and check what it names before ' +
 	'relying on it.';
 const MAX_SIFT_USD = '5';
+/** The most bytes `$.fs.read` answers in one call. */
+const MAX_READ_BYTES = 4 * 1024 * 1024;
+const NEWLINE = 10;
 
 const SIFT_PROMPT = `You judge auto-memory entries for better-memory, a Claude Code plugin. Memory holds facts that stay true after the session that wrote them ends: facts about the user, about the project's situation, and about external systems. Instructions about how to work belong in CLAUDE.md files, not in memory.
 
@@ -814,7 +817,7 @@ async function removeEntry($: EngineInterface, session: Session, e: RemoveEntryC
 			`${paths.dataDir}/reports/${stampOf(new Date())}-removed-${file}`,
 			removalReportOf(session.sessionId, file, reason, text),
 		);
-		await deleteEntry($, paths, file);
+		await deleteFile($, `${paths.memoryDir}/${file}`);
 		await updateRecords($, paths, (current) => {
 			delete current.entries[file];
 		});
@@ -1166,7 +1169,7 @@ async function applyVerdicts(
 			if (verdict.action === 'remove' && verdict.unbacked !== undefined && isLegacy(entry)) {
 				await parkForReview($, paths, entry, verdict.unbacked);
 			}
-			if (verdict.action !== 'promote') await deleteEntry($, paths, verdict.file);
+			if (verdict.action !== 'promote') await deleteFile($, `${paths.memoryDir}/${verdict.file}`);
 			const fileHashes =
 				verdict.action === 'promote' ? await fileHashesOf($, paths, verdict.anchors, sift.startedAt) : {};
 			await updateRecords($, paths, (records) => {
@@ -1241,9 +1244,11 @@ export function reviewCountOf(text: string): number {
 	return text.split('\n').filter((line) => line.startsWith('## ')).length;
 }
 
-async function deleteEntry($: EngineInterface, paths: Paths, file: string): Promise<void> {
-	const deleted = await $.process.run(['rm', '-f', `${paths.memoryDir}/${file}`]);
-	if (deleted.exitCode !== 0) throw new Error(`delete ${file}`, {cause: deleted.stderr});
+/** Deletes a file. One that is gone already, as when another session deleted it first, is no failure. */
+async function deleteFile($: EngineInterface, path: string): Promise<void> {
+	await $.fs.remove(path).catch(async (err: unknown) => {
+		if (await $.fs.exists(path)) throw err;
+	});
 }
 
 /**
@@ -1266,8 +1271,11 @@ async function withSessionsOf(
 	const blockOf = new Map<string, string>();
 	for (const [id, files] of filesBySession) {
 		const path = `${paths.projectDir}/${id}.jsonl`;
-		if (!(await $.fs.exists(path))) continue;
-		const prompts = await transcriptPromptsOf($, path, files);
+		const prompts = await transcriptPromptsOf($, path, files).catch(async (err: unknown) => {
+			if (await $.fs.exists(path)) throw err;
+
+			return [];
+		});
 		if (prompts.length === 0) continue;
 		const block = `s${blockOf.size + 1}`;
 		blockOf.set(id, block);
@@ -1284,8 +1292,7 @@ async function withSessionsOf(
 }
 
 /**
- * Streams a transcript, which can be far over the 4 MiB `$.fs.read` takes, and keeps the user's prompts before the last
- * write of one of the files.
+ * Reads a transcript line by line and keeps the user's prompts before the last write of one of the files.
  */
 async function transcriptPromptsOf($: EngineInterface, path: string, files: ReadonlySet<string>): Promise<string[]> {
 	const read: TranscriptRead = {prompts: []};
@@ -1294,16 +1301,28 @@ async function transcriptPromptsOf($: EngineInterface, path: string, files: Read
 	return promptsBeforeWriteOf(read);
 }
 
-/** Streams a file of any size through `cat`, because `$.fs.read` refuses one over 4 MiB, and hands over each line. */
+/**
+ * Reads a file of any size by ranges, because `$.fs.read` refuses an answer over 4 MiB, and hands over each line. The
+ * bytes are decoded up to a line's end only, so a range that ends inside a character cuts none.
+ */
 async function eachLineOf($: EngineInterface, path: string, onLine: (line: string) => void): Promise<void> {
-	let pending = '';
-	for await (const chunk of $.process.spawn({argv: ['cat', path]})) {
-		if (chunk.stream !== 'stdout') continue;
-		const lines = `${pending}${chunk.text}`.split('\n');
-		pending = lines.pop() ?? '';
-		for (const line of lines) onLine(line);
+	const decoder = new TextDecoder();
+	let pending = new Uint8Array();
+	let offset = 0;
+	while (true) {
+		const {base64} = await $.fs.read(path, {as: 'bytes', offset, length: MAX_READ_BYTES});
+		const range = Uint8Array.fromBase64(base64);
+		if (range.length === 0) break;
+
+		offset += range.length;
+		const bytes = new Uint8Array(pending.length + range.length);
+		bytes.set(pending);
+		bytes.set(range, pending.length);
+		const end = bytes.lastIndexOf(NEWLINE) + 1;
+		for (const line of decoder.decode(bytes.subarray(0, end)).split('\n')) onLine(line);
+		pending = bytes.slice(end);
 	}
-	onLine(pending);
+	onLine(decoder.decode(pending));
 }
 
 /**
@@ -1500,14 +1519,12 @@ async function reconcile($: EngineInterface, paths: Paths, cutoff: number): Prom
 	});
 }
 
-/** Deletes the files of `dir` last written before the cutoff. */
+/** Deletes the files of `dir` last written before the cutoff. One that cannot be deleted waits for the next session. */
 async function pruneExpired($: EngineInterface, dir: string, cutoff: number): Promise<void> {
 	if (!(await $.fs.exists(dir))) return;
 
-	const expired = (await $.fs.list(dir))
-		.filter((listing) => listing.kind === 'file' && listing.mtimeMs < cutoff)
-		.map((listing) => `${dir}/${listing.name}`);
-	if (expired.length > 0) await $.process.run(['rm', '-f', ...expired]);
+	const expired = (await $.fs.list(dir)).filter((listing) => listing.kind === 'file' && listing.mtimeMs < cutoff);
+	await Promise.allSettled(expired.map((listing) => $.fs.remove(`${dir}/${listing.name}`)));
 }
 
 async function writeIndex($: EngineInterface, paths: Paths, isSiftOn: boolean): Promise<void> {

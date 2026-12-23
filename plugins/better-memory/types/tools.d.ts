@@ -13,3 +13,14 @@ declare module 'claude-code' {
 		'mcp__better-memory__remove_entry': {name?: unknown; reason?: unknown};
 	}
 }
+
+declare global {
+	/** The module environment has these methods; the `es2023` library Claude Code type-checks a mod against lacks them. */
+	interface Uint8ArrayConstructor {
+		fromBase64(base64: string): Uint8Array<ArrayBuffer>;
+	}
+
+	interface Uint8Array {
+		toBase64(): string;
+	}
+}
