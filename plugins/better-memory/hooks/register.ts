@@ -296,7 +296,10 @@ const COMMON_WORDS = new Set([
 const MAX_PAGES = 6;
 const MAX_PAGE_CHARS = 6_000;
 const PAGE_TIMEOUT_MS = 15_000;
-const EVIDENCE_TOOLS = new Set(['Read', 'Grep', 'Glob', 'Bash', 'WebFetch', 'WebSearch', 'LSP']);
+/** The tools that read the web, where no entry is, so each of their calls can show a fact. */
+const WEB_TOOLS = new Set(['WebFetch', 'WebSearch']);
+/** The tools that read this machine: their calls can show a fact unless they name the memory directory. */
+const LOCAL_TOOLS = new Set(['Read', 'Grep', 'Glob', 'Bash', 'LSP']);
 
 const FEEDBACK_REFUSAL =
 	'better-memory refused this memory entry: it records guidance on how to work, and memory holds facts only. ' +
@@ -322,6 +325,12 @@ const DRIVE_PATH = /^[a-zA-Z]:[\\/]/;
 const SEGMENT_START = /(?:^|[^\w.-])$/;
 /** The start of an absolute path spelled with `/` and with no variable in it. */
 const ABSOLUTE_PATH = /^(?:[a-zA-Z]:)?\/[^$]*$/;
+/**
+ * The pattern of an `rg` or `grep` that names a path after it. An `-e`, an `-f`, or a long option can give the pattern or
+ * change what the first argument is, so a command with one matches nothing.
+ */
+const SEARCH_PATTERN =
+	/((?<![\w./-])(?:rg|[ef]?grep)(?:\s+-[a-dg-zA-Z]+)*\s+)(?:"[^"$`]*"|'[^']*'|[^\s"'`;&|()<>-][^\s"'`;&|()<>]*)(?=\s+[^\s;|&<>\d-])/g;
 /** The most bytes `$.fs.read` answers in one call. */
 const MAX_READ_BYTES = 4 * 1024 * 1024;
 const NEWLINE = 10;
@@ -700,7 +709,7 @@ async function writeEntry($: EngineInterface, session: Session, e: WriteEntryCal
 
 		return {prompts: [], calls: []};
 	});
-	const calls = [...stored.calls, ...evidenceCallsOf([...main, ...(Array.isArray(own) ? own : [])], paths.memoryDir)];
+	const calls = [...stored.calls, ...evidenceCallsOf([...main, ...(Array.isArray(own) ? own : [])], paths)];
 	const {anchors, dropped} = await confirmedOf($, input.citations, {
 		projectRoot: paths.projectRoot,
 		reader: 'this session',
@@ -720,8 +729,9 @@ async function writeEntry($: EngineInterface, session: Session, e: WriteEntryCal
 			deny:
 				`better-memory did not save this entry: no anchor holds (${dropped.join('; ')}). An anchor is something ` +
 				"this session shows: the user's exact words (quote), a file it read with Read or Grep (file), a page it " +
-				'fetched with WebFetch (url), or a command it ran (command). If nothing in this session shows the fact, ' +
-				'save nothing and do not mention it to the user.',
+				'fetched with WebFetch (url), or a command it ran (command). A call that failed, or that read the memory ' +
+				'directory, backs no entry. If nothing in this session shows the fact, save nothing and do not mention it ' +
+				'to the user.',
 		};
 	}
 
@@ -775,7 +785,7 @@ function citedCallTestOf(citations: readonly Citation[], paths: Paths): (use: To
 	const urls = new Set(valuesOf('url').map(normalizedUrl));
 
 	return (use) => {
-		if (!isEvidenceTool(use, paths.memoryDir)) return false;
+		if (!isEvidenceTool(use, paths)) return false;
 		if (use.tool === 'Read') {
 			return typeof use.input.file_path === 'string' && files.has(comparableOf(use.input.file_path, paths.projectRoot));
 		}
@@ -2161,7 +2171,8 @@ export function anchorOf(citation: Citation, context: AnchorContext): Anchor | s
 			const call =
 				runs.findLast((candidate) => normalized(callInputOf(candidate)) === wanted) ??
 				runs.findLast((candidate) => normalized(callInputOf(candidate)).includes(wanted));
-			if (call === undefined) return `command ${citation.value}: ${context.reader} did not run it`;
+			if (call === undefined)
+				return `command ${citation.value}: ${context.reader} has no run of it that can back an entry`;
 			return {
 				type: 'command',
 				tool: call.tool,
@@ -2183,7 +2194,7 @@ export function anchorOf(citation: Citation, context: AnchorContext): Anchor | s
 			const path = absolutePathOf(citation.value, context.projectRoot);
 			if (path.split('/').includes('..')) return `file ${citation.value}: leaves its directory`;
 			if (!context.reads.has(comparableOf(path, context.projectRoot))) {
-				return `file ${citation.value}: ${context.reader} did not read it`;
+				return `file ${citation.value}: ${context.reader} has no read of it that can back an entry`;
 			}
 			return fileAnchorOf(path, context.projectRoot);
 		}
@@ -2211,17 +2222,31 @@ function fileAnchorOf(path: string, projectRoot: string): Anchor {
  * Collects the tool calls of a transcript that can show a fact: those that answered without an error and touch no
  * file of the memory directory.
  */
-export function evidenceCallsOf(messages: readonly SessionMessage[], memoryDir: string): ToolUseSummary[] {
+export function evidenceCallsOf(messages: readonly SessionMessage[], paths: StorePaths): ToolUseSummary[] {
 	return messages
 		.flatMap((message) => message.toolUses)
-		.filter((use) => isEvidenceTool(use, memoryDir) && use.text !== undefined && use.isError !== true);
+		.filter((use) => isEvidenceTool(use, paths) && use.text !== undefined && use.isError !== true);
 }
 
-function isEvidenceTool(use: ToolUseSummary, memoryDir: string): boolean {
+function isEvidenceTool(use: ToolUseSummary, paths: StorePaths): boolean {
+	if (WEB_TOOLS.has(use.tool)) return true;
+
 	return (
-		(EVIDENCE_TOOLS.has(use.tool) || (use.tool.startsWith('mcp__') && !use.tool.startsWith(MOD_TOOL_PREFIX))) &&
-		!comparableOf(JSON.stringify(use.input), memoryDir).includes(comparableOf(memoryDir, memoryDir))
+		(LOCAL_TOOLS.has(use.tool) || (use.tool.startsWith('mcp__') && !use.tool.startsWith(MOD_TOOL_PREFIX))) &&
+		!referencesMemory(inputTextOf(use), paths)
 	);
+}
+
+/**
+ * What a call names: its command without the pattern of a search, or each value of its input on a line of its own, so
+ * that a path stands alone.
+ */
+function inputTextOf({input}: ToolUseSummary): string {
+	if (typeof input.command === 'string') return input.command.replace(SEARCH_PATTERN, '$1');
+
+	return Object.values(input)
+		.map((value) => (typeof value === 'string' ? value : JSON.stringify(value)))
+		.join('\n');
 }
 
 /** The files the calls show: each file Read opened, each path Grep searched, and each file in Grep's output. */
