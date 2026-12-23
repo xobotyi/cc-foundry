@@ -656,7 +656,7 @@ describe('write_entry', () => {
 
 		expect(saved.deny).toContain('no anchor holds');
 		expect(saved.deny).toContain("not in the user's messages");
-		expect(saved.deny).toContain('this session did not read it');
+		expect(saved.deny).toContain('this session has no read of it that can back an entry');
 		expect(observed.files.has(`${MEMORY}/user-rust.md`)).toBe(false);
 	});
 
@@ -2061,7 +2061,9 @@ describe('anchors', () => {
 
 		expect(anchor).toMatchObject({type: 'command', tool: 'Bash', input: 'rg --help | less'});
 		expect(typeof anchor === 'object' && anchor.type === 'command' && anchor.output).toContain('--replace <TEXT>');
-		expect(anchorOf({kind: 'command', value: 'cargo test'}, context)).toContain('this session did not run it');
+		expect(anchorOf({kind: 'command', value: 'cargo test'}, context)).toContain(
+			'this session has no run of it that can back an entry',
+		);
 	});
 
 	test('confirms a recorded anchor: quote and command as kept, file and url only when read again', () => {
@@ -2077,7 +2079,7 @@ describe('anchors', () => {
 		expect(anchorOf({kind: 'anchor', value: 'a1'}, stale)).toEqual(recorded[0]);
 		expect(anchorOf({kind: 'anchor', value: 'a4'}, stale)).toEqual(recorded[3]);
 		expect(anchorOf({kind: 'anchor', value: 'a2'}, fresh)).toEqual({type: 'file', path: 'src/a.ts'});
-		expect(anchorOf({kind: 'anchor', value: 'a2'}, stale)).toContain('sift did not read it');
+		expect(anchorOf({kind: 'anchor', value: 'a2'}, stale)).toContain('sift has no read of it that can back an entry');
 		expect(anchorOf({kind: 'anchor', value: 'a3'}, fresh)).toEqual({type: 'uri', url: 'https://docs.rs/x'});
 		expect(anchorOf({kind: 'anchor', value: 'a3'}, stale)).toContain('sift did not fetch it');
 		expect(anchorOf({kind: 'anchor', value: 'a9'}, fresh)).toContain('not recorded with the entry');
@@ -2094,7 +2096,9 @@ describe('anchors', () => {
 			type: 'source',
 			path: '/opt/rg/README',
 		});
-		expect(anchorOf({kind: 'file', value: 'README.md'}, context)).toContain('sift did not read it');
+		expect(anchorOf({kind: 'file', value: 'README.md'}, context)).toContain(
+			'sift has no read of it that can back an entry',
+		);
 		expect(anchorOf({kind: 'file', value: 'src/../../etc/passwd'}, context)).toContain('leaves its directory');
 		expect(anchorOf({kind: 'url', value: 'https://docs.rs/x/#flags'}, context)).toEqual({
 			type: 'uri',
@@ -2114,14 +2118,48 @@ describe('anchors', () => {
 				toolUses: [
 					useOf('c', 'Bash', {command: 'false'}, {isError: true}),
 					useOf('d', 'Read', {file_path: `${MEMORY}/old.md`}),
+					useOf('h', 'Bash', {command: 'cat ~/.claude/projects/-repo/memory/old.md'}),
+					useOf('i', 'Bash', {command: 'cd "$HOME/.claude/projects/-repo" && cat memory/old.md'}),
 					useOf('e', 'TodoWrite', {todos: []}),
 					useOf('m', WRITE, {name: 'x'}),
-					useOf('f', 'WebFetch', {url: 'https://docs.rs/x'}),
+					useOf('j', 'Bash', {command: 'cat ~/memory/old.md'}),
+					useOf('k', 'Bash', {command: `cat ${PROJECT}/x/../memory/old.md`}),
+					useOf('l', 'Bash', {command: `cat ${ROOT}/docs/memory/a.md`}),
+					useOf('n', 'Read', {file_path: `${ROOT}/docs/memory/a.md`}),
+					useOf('o', 'Bash', {command: 'cat "$HOME/docs/memory/old.md"'}),
+					useOf('p', 'Read', {file_path: `${HOME}/docs/memory/old.md`}),
+					useOf('q', 'Bash', {command: `cat /tmp${HOME}/memory/old.md`}),
+					useOf('r', 'Bash', {command: `cat ${PROJECT}/x~y/../memory/old.md`}),
+					useOf('s', 'Bash', {command: `cd "${PROJECT}" && rg -n "memory" ${ROOT}/docs`}),
+					useOf('t', 'Bash', {command: `cd ${PROJECT} && rg -n rust memory`}),
+					useOf('u', 'Bash', {command: `cd ${PROJECT} && rg -erust memory ${ROOT}`}),
+					useOf('v', 'Bash', {command: `cd ${PROJECT} && rg memory`}),
+					useOf('f', 'WebFetch', {url: 'https://docs.rs/-repo/memory/x'}),
 				],
 			},
 		];
+		const idsFor = (memoryDir: string): string[] =>
+			evidenceCallsOf(messages, {memoryDir, projectDir: PROJECT, home: HOME}).map((call) => call.tool_use_id);
 
-		expect(evidenceCallsOf(messages, MEMORY).map((call) => call.tool_use_id)).toEqual(['a', 'f']);
+		expect(idsFor(MEMORY)).toEqual(['a', 'j', 'l', 'n', 'o', 'p', 'q', 's', 'f']);
+		expect(idsFor(`${HOME}/memory`)).toEqual(['a', 'd', 'h', 'i', 'k', 'l', 'n', 'o', 'p', 'q', 'r', 's', 'f']);
+		expect(idsFor(`${HOME}/docs/memory`)).toEqual([
+			'a',
+			'd',
+			'h',
+			'i',
+			'j',
+			'k',
+			'l',
+			'n',
+			'q',
+			'r',
+			's',
+			't',
+			'u',
+			'v',
+			'f',
+		]);
 	});
 
 	test('reads the files a Read opened and a Grep searched or printed', () => {
@@ -2444,7 +2482,7 @@ describe('rendering', () => {
 					scope: 'machine',
 					citations: [],
 					anchors: [{type: 'quote', text: 'said it'}],
-					dropped: ['file README.md: sift did not read it'],
+					dropped: ['file README.md: sift has no read of it that can back an entry'],
 					reason: 'quoted',
 				},
 			],
@@ -2452,7 +2490,7 @@ describe('rendering', () => {
 		);
 
 		expect(report).toContain('- Anchor: quote "said it"');
-		expect(report).toContain('- Dropped anchor: file README.md: sift did not read it');
+		expect(report).toContain('- Dropped anchor: file README.md: sift has no read of it that can back an entry');
 		expect(report).toContain('- Files sift read: 3');
 		expect(report).toContain('## b.md');
 		expect(report).toContain('- Action: none');
