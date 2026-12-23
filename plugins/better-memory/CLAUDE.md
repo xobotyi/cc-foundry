@@ -100,7 +100,7 @@ Run every command in this file from the repository root.
 
   - A failure inside the gate refuses a memory write and passes any other call.
 - The write rules are the `write_entry` description; Write and Edit carry a one-line pointer to the tools through
-  `tool.describe`. A REPL-mode session shows the model no tool description before it asks for one, so a `prompt.section`
+  `tool.describe`. A Code Mode session shows the model no tool description before it asks for one, so a `prompt.section`
   hook replaces the `memory` section of the system prompt, which tells the model to write the files itself and names a
   `feedback` type. `memorySectionOf` names the two tools, says what to save, and keeps the text of
   `CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES`. The hook leaves the section unchanged when `CLAUDE_COWORK_MEMORY_GUIDELINES`
@@ -201,10 +201,10 @@ Run every command in this file from the repository root.
 - Sift runs Opus at medium effort. Opus at low effort and Sonnet at medium effort open too few files to confirm file
   anchors: on four real stores, both removed all 10 entries that Opus at medium effort promoted on file anchors. Change
   the model or the effort only after a run on real stores keeps the entries that Opus at medium effort promotes.
-- Change `memorySectionOf` only after an A/B run on Fable 5.2 in REPL mode, where Claude Code's own section makes the
+- Change `memorySectionOf` only after an A/B run on Fable 5.2 in Code Mode, where Claude Code's own section makes the
   first write a refused one; Opus 5.6 finds the tools with either text. Set `CLAUDE_COWORK_MEMORY_GUIDELINES` to the new
   text to put it in place of the section, and `autoMemoryDirectory` through `--settings` to a scratch directory. Start
-  interactive sessions, because `claude -p` runs without REPL mode (verified on 2.1.356).
+  interactive sessions, because `claude -p` runs without Code Mode (verified on 2.1.356).
 - Hook engine events, never `classic.*`. A `prompt.*` hook only adds to what the mod does without it: on a machine with
   managed settings, the built-in `cc-plugin-sec-default` passes `prompt.*` past every mod outside the managed tier, and
   the engine announces each skipped hook in the session (verified on 2.1.319).
