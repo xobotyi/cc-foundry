@@ -130,12 +130,13 @@ export type PendingEntry = {
 	session?: string;
 };
 
-/** A transcript as read so far: the user's prompts, and how many came before the last write of a wanted entry. */
-export type TranscriptRead = {prompts: string[]; end?: number};
+/** A prompt the user typed, and the time its transcript row carries, in milliseconds. */
+export type TypedPrompt = {text: string; at: number};
 
 /** One line of a transcript file as Claude Code writes it: every field unchecked. */
 type TranscriptRow = {
 	type?: unknown;
+	timestamp?: unknown;
 	isMeta?: unknown;
 	isSidechain?: unknown;
 	isCompactSummary?: unknown;
@@ -252,7 +253,11 @@ const PROJECT_KEY_LIMIT = 200;
 const MAX_SHOWN_PROPOSALS = 5;
 const MAX_CALL_INPUT_CHARS = 500;
 const MAX_CALL_OUTPUT_CHARS = 2_400;
-const MAX_SESSION_PROMPTS = 40;
+/**
+ * The prompts of a session sift gets for an entry. All prompts of the session count for an entry that another session
+ * changed later, so a small limit would drop the words behind it.
+ */
+const MAX_SESSION_PROMPTS = 200;
 const MAX_PROMPT_CHARS = 4_000;
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // constraint: Claude Code stores a compaction summary, a message from another Claude session, reminders, and the mod's
@@ -1271,53 +1276,56 @@ async function deleteFile($: EngineInterface, path: string): Promise<void> {
 }
 
 /**
- * Reads the user's prompts of each session that wrote an entry of the batch, from its transcript, and names the
- * session on each entry. A session counts when the entry's record or frontmatter names it and its transcript exists.
+ * Reads the user's prompts of each session that wrote an entry of the batch, from its transcript, and names on each
+ * entry the block of prompts stored before the entry's last write. The time of the entry's file tells that write,
+ * whichever tool made it. Entries written after the same prompt share a block.
  */
 async function withSessionsOf(
 	$: EngineInterface,
 	paths: Paths,
 	pending: readonly PendingEntry[],
 ): Promise<{batch: PendingEntry[]; sessions: Record<string, string[]>}> {
-	const filesBySession = new Map<string, Set<string>>();
-	for (const entry of pending) {
-		const id = entry.record?.origin?.session ?? frontmatterOf(entry.text).originSessionId;
-		if (id === undefined || !SESSION_ID.test(id)) continue;
-		filesBySession.set(id, (filesBySession.get(id) ?? new Set()).add(entry.file));
+	const promptsBySession = new Map<string, TypedPrompt[]>();
+	for (const id of new Set(pending.map(writingSessionOf))) {
+		if (id !== undefined) promptsBySession.set(id, await typedPromptsOf($, `${paths.projectDir}/${id}.jsonl`));
 	}
 
 	const sessions: Record<string, string[]> = {};
 	const blockOf = new Map<string, string>();
-	for (const [id, files] of filesBySession) {
-		const path = `${paths.projectDir}/${id}.jsonl`;
-		const prompts = await transcriptPromptsOf($, path, files).catch(async (err: unknown) => {
-			if (await $.fs.exists(path)) throw err;
-
-			return [];
-		});
-		if (prompts.length === 0) continue;
-		const block = `s${blockOf.size + 1}`;
-		blockOf.set(id, block);
-		sessions[block] = prompts;
-	}
-
 	const batch = pending.map((entry) => {
-		const id = entry.record?.origin?.session ?? frontmatterOf(entry.text).originSessionId;
-		const block = id === undefined ? undefined : blockOf.get(id);
-		return block === undefined ? entry : {...entry, session: block};
+		const id = writingSessionOf(entry);
+		const prompts = id === undefined ? [] : (promptsBySession.get(id) ?? []);
+		const said = prompts.filter(({at}) => at <= entry.mtimeMs);
+		if (said.length === 0) return entry;
+		const key = `${id}:${said.length}`;
+		const block = blockOf.get(key) ?? `s${blockOf.size + 1}`;
+		blockOf.set(key, block);
+		sessions[block] = said.slice(-MAX_SESSION_PROMPTS).map(({text}) => text);
+
+		return {...entry, session: block};
 	});
 
 	return {batch, sessions};
 }
 
-/**
- * Reads a transcript line by line and keeps the user's prompts before the last write of one of the files.
- */
-async function transcriptPromptsOf($: EngineInterface, path: string, files: ReadonlySet<string>): Promise<string[]> {
-	const read: TranscriptRead = {prompts: []};
-	await eachLineOf($, path, (line) => readTranscriptLine(read, line, files));
+/** The session that wrote an entry, as its record or its frontmatter names it. */
+function writingSessionOf(entry: PendingEntry): string | undefined {
+	const id = entry.record?.origin?.session ?? frontmatterOf(entry.text).originSessionId;
 
-	return promptsBeforeWriteOf(read);
+	return id !== undefined && SESSION_ID.test(id) ? id : undefined;
+}
+
+/** Reads what the user typed in a session from its transcript; nothing when Claude Code has deleted the transcript. */
+async function typedPromptsOf($: EngineInterface, path: string): Promise<TypedPrompt[]> {
+	const prompts: TypedPrompt[] = [];
+	await eachLineOf($, path, (line) => {
+		const prompt = transcriptPromptOf(line);
+		if (prompt !== undefined) prompts.push(prompt);
+	}).catch(async (err: unknown) => {
+		if (await $.fs.exists(path)) throw err;
+	});
+
+	return prompts;
 }
 
 /**
@@ -1344,37 +1352,17 @@ async function eachLineOf($: EngineInterface, path: string, onLine: (line: strin
 	onLine(decoder.decode(pending));
 }
 
-/**
- * Reads one transcript line: a prompt the user typed, at the prompt or while a turn ran, joins the prompts, and a Write,
- * Edit, or write_entry of one of the files marks how many prompts came before it.
- */
-export function readTranscriptLine(read: TranscriptRead, line: string, files: ReadonlySet<string>): void {
-	const isPrompt = line.includes('"type":"user"') || line.includes('"queued_command"');
-	const isWrite = line.includes('"tool_use"') && [...files].some((file) => line.includes(file.replace(/\.md$/, '')));
-	if (!isPrompt && !isWrite) return;
+/** The prompt a transcript line holds, typed at the prompt or while a turn ran; undefined for every other line. */
+export function transcriptPromptOf(line: string): TypedPrompt | undefined {
+	if (!line.includes('"type":"user"') && !line.includes('"queued_command"')) return undefined;
 
 	const row = transcriptRowOf(line);
-	if (row === undefined || row.isSidechain === true) return;
-	const content = row.message?.content;
+	if (row === undefined || row.isSidechain === true) return undefined;
+	const text = typedPromptOf(row);
 
-	if (row.type !== 'assistant') {
-		const text = typedPromptOf(row);
-		if (text !== undefined) read.prompts.push(text.slice(0, MAX_PROMPT_CHARS));
-		return;
-	}
-	if (!Array.isArray(content)) return;
-	for (const block of content as {type?: unknown; name?: unknown; input?: Record<string, unknown>}[]) {
-		if (block.type !== 'tool_use') continue;
-		const path = block.input?.file_path;
-		const name = block.input?.name;
-		const isFileWrite = typeof path === 'string' && files.has(path.split(/[\\/]/).at(-1) ?? '');
-		const isToolWrite =
-			typeof block.name === 'string' &&
-			block.name.endsWith('__write_entry') &&
-			typeof name === 'string' &&
-			files.has(`${name}.md`);
-		if (isFileWrite || isToolWrite) read.end = read.prompts.length;
-	}
+	return text === undefined
+		? undefined
+		: {text: text.slice(0, MAX_PROMPT_CHARS), at: Date.parse(String(row.timestamp))};
 }
 
 function transcriptRowOf(line: string): TranscriptRow | undefined {
@@ -1419,13 +1407,6 @@ function promptTextOf(content: unknown): string | undefined {
 	text = text.trim();
 
 	return text === '' || NOT_TYPED.test(text) ? undefined : text;
-}
-
-/** The last MAX_SESSION_PROMPTS prompts before the marked write, or before the end when no write was marked. */
-export function promptsBeforeWriteOf(read: TranscriptRead): string[] {
-	const end = read.end ?? read.prompts.length;
-
-	return read.prompts.slice(Math.max(0, end - MAX_SESSION_PROMPTS), end);
 }
 
 async function pendingOf(

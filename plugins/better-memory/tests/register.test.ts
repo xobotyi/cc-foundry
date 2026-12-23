@@ -14,18 +14,17 @@ import {
 	parseVerdicts,
 	pathPremisesOf,
 	rawUrlOf,
-	promptsBeforeWriteOf,
 	readSiftEvent,
-	readTranscriptLine,
 	readsOf,
 	recallOf,
 	removalReportOf,
 	reportOf,
 	sessionNoteOf,
+	transcriptPromptOf,
 	urlsOf,
 	userTextsOf,
 } from '../hooks/register.js';
-import type {AnchorContext, EntryInput, SiftCall, TranscriptRead} from '../hooks/register.js';
+import type {AnchorContext, EntryInput, SiftCall} from '../hooks/register.js';
 
 const ROOT = '/repo';
 const HOME = '/home/u';
@@ -1157,14 +1156,11 @@ describe('sift', () => {
 	});
 
 	test('proposes an instruction only with the words the user said in its session transcript', async ($, on) => {
-		const transcript = [
-			JSON.stringify({type: 'user', message: {role: 'user', content: 'Always run kensai before you push.'}}),
-			JSON.stringify({
-				type: 'assistant',
-				message: {content: [{type: 'tool_use', name: 'Write', input: {file_path: `${MEMORY}/kensai.md`}}]},
-			}),
-			'',
-		].join('\n');
+		const transcript = JSON.stringify({
+			type: 'user',
+			timestamp: '2026-01-01T00:00:00.000Z',
+			message: {role: 'user', content: 'Always run kensai before you push.'},
+		});
 		const legacy = (name: string): string =>
 			`---\nname: ${name}\ndescription: d\ntype: feedback\noriginSessionId: ${ORIGIN}\n---\nA rule.\n`;
 		const observed = machineOf(on, {
@@ -1221,6 +1217,65 @@ describe('sift', () => {
 		expect(review).toContain('## tabs.md\n\n- Target: the project CLAUDE.md\n- Instruction: Indent with tabs.');
 		expect(review).toContain('A rule.');
 		expect(review).not.toContain('kensai.md');
+	});
+
+	test('hands sift for each entry of a session the words said before its own write', async ($, on) => {
+		const said = (text: string, at: number): string =>
+			JSON.stringify({type: 'user', timestamp: new Date(at).toISOString(), message: {content: text}});
+		const entryOf = (name: string): string => `---\nname: ${name}\noriginSessionId: ${ORIGIN}\n---\nA rule.\n`;
+		const proposalOf = (file: string): object => ({
+			file,
+			action: 'propose-instruction',
+			target: 'project',
+			instruction: `Instruction of ${file}`,
+			anchors: [{quote: 'Always indent with tabs'}],
+			reason: 'r',
+		});
+		const observed = machineOf(on, {
+			files: {
+				[`${PROJECT}/${ORIGIN}.jsonl`]: [
+					said('Always run kensai before you push.', 1_000),
+					said('Always indent with tabs.', 3_000),
+				].join('\n'),
+				[`${MEMORY}/kensai.md`]: entryOf('kensai'),
+				[`${MEMORY}/tabs.md`]: entryOf('tabs'),
+			},
+			mtimes: {[`${MEMORY}/kensai.md`]: 2_000, [`${MEMORY}/tabs.md`]: 4_000},
+			siftEvents: [
+				{type: 'result', subtype: 'success', result: siftAnswerOf([proposalOf('kensai.md'), proposalOf('tabs.md')])},
+			],
+		});
+		const clock = mock.clock(on);
+		await $.session.start(INTERACTIVE);
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+		await clock.settle();
+
+		expect(observed.spawns[0]).toContain('<message n="1">\nAlways run kensai before you push.\n</message>\n</session>');
+		expect(recordsOf(observed).instructionProposals).toEqual([
+			expect.objectContaining({instruction: 'Instruction of tabs.md'}),
+		]);
+	});
+
+	test('hands sift the first words of a long session for an entry another session changed later', async ($, on) => {
+		const said = Array.from({length: 100}, (_, i) =>
+			JSON.stringify({type: 'user', timestamp: new Date(i).toISOString(), message: {content: `Message ${i}.`}}),
+		);
+		const observed = machineOf(on, {
+			files: {
+				[`${PROJECT}/${ORIGIN}.jsonl`]: said.join('\n'),
+				[`${MEMORY}/deploy.md`]: `---\nname: deploy\noriginSessionId: ${ORIGIN}\n---\neu-west\n`,
+			},
+		});
+		const clock = mock.clock(on);
+		await $.session.start(INTERACTIVE);
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+		await clock.settle();
+
+		expect(observed.spawns[0]).toContain('<message n="1">\nMessage 0.\n</message>');
 	});
 
 	test('starts when a session transcript is deleted as sift reads it', async ($, on) => {
@@ -1725,16 +1780,9 @@ describe('on Windows', () => {
 	});
 
 	test('applies the verdicts of a sift run that read files by their Windows paths', async ($, on) => {
-		const transcript = [
-			JSON.stringify({type: 'user', message: {content: 'Deploys go to eu-west.'}}),
-			JSON.stringify({
-				type: 'assistant',
-				message: {
-					content: [{type: 'tool_use', name: 'Write', input: {file_path: `${WINDOWS_MEMORY}\\deploy.md`}}],
-				},
-			}),
-			JSON.stringify({type: 'user', message: {content: 'Said after the write.'}}),
-		].join('\n');
+		const said = (text: string, at: number): string =>
+			JSON.stringify({type: 'user', timestamp: new Date(at).toISOString(), message: {content: text}});
+		const transcript = [said('Deploys go to eu-west.', 1_000), said('Said after the write.', 3_000)].join('\n');
 		const reads = [
 			{id: 'r1', name: 'Read', input: {file_path: `${WINDOWS_ROOT}\\deploy\\prod.yaml`}, content: 'eu-west'},
 			{id: 'r2', name: 'Grep', input: {pattern: 'x'}, content: `${WINDOWS_ROOT}\\Makefile:3:x`},
@@ -1748,6 +1796,7 @@ describe('on Windows', () => {
 				[`${WINDOWS_ROOT}\\deploy\\prod.yaml`]: 'eu-west',
 				[`${WINDOWS_ROOT}\\Makefile`]: 'x',
 			},
+			mtimes: {[`${WINDOWS_MEMORY}\\deploy.md`]: 2_000},
 			siftEvents: [
 				...reads.flatMap(({id, name, input, content}) => [
 					{type: 'assistant', message: {content: [{type: 'tool_use', id, name, input}]}},
@@ -2095,49 +2144,43 @@ describe('verdicts', () => {
 		]);
 	});
 
-	test("reads the user's prompts before the last write of an entry from a transcript", () => {
-		const read: TranscriptRead = {prompts: []};
-		const write = (path: string): string =>
-			JSON.stringify({
-				type: 'assistant',
-				message: {content: [{type: 'tool_use', name: 'Write', input: {file_path: path}}]},
-			});
-		for (const line of [
-			JSON.stringify({type: 'user', message: {content: 'first'}}),
-			JSON.stringify({type: 'user', isMeta: true, message: {content: 'meta'}}),
-			JSON.stringify({type: 'user', message: {content: [{type: 'tool_result', content: 'out'}]}}),
-			JSON.stringify({type: 'user', message: {content: '<local-command-stdout>x</local-command-stdout>'}}),
-			JSON.stringify({type: 'user', isSidechain: true, message: {content: 'agent'}}),
-			JSON.stringify({type: 'user', isCompactSummary: true, message: {content: 'Summary: always use tabs'}}),
-			JSON.stringify({type: 'user', message: {content: TEAMMATE_TEXT}}),
-			JSON.stringify({type: 'user', message: {content: [{type: 'text', text: 'second'}]}}),
-			write(`${MEMORY}/rule.md`),
-			JSON.stringify({type: 'user', message: {content: 'after'}}),
-			write(`${MEMORY}/other.md`),
+	test('reads what the user typed and its time from a transcript', () => {
+		const timestamp = '2026-01-01T00:00:00.000Z';
+		const at = Date.parse(timestamp);
+		const user = (row: object): string => JSON.stringify({type: 'user', timestamp, ...row});
+		const lines = [
+			user({message: {content: 'first'}}),
+			user({isMeta: true, message: {content: 'meta'}}),
+			user({message: {content: [{type: 'tool_result', content: 'out'}]}}),
+			user({message: {content: '<local-command-stdout>x</local-command-stdout>'}}),
+			user({isSidechain: true, message: {content: 'agent'}}),
+			user({isCompactSummary: true, message: {content: 'Summary: always use tabs'}}),
+			user({message: {content: TEAMMATE_TEXT}}),
+			user({message: {content: [{type: 'text', text: 'second'}]}}),
 			'not json',
-		]) {
-			readTranscriptLine(read, line, new Set(['rule.md']));
-		}
+		];
 
-		expect(promptsBeforeWriteOf(read)).toEqual(['first', 'second']);
-		expect(promptsBeforeWriteOf({prompts: ['a', 'b']})).toEqual(['a', 'b']);
+		expect(lines.flatMap((line) => transcriptPromptOf(line) ?? [])).toEqual([
+			{text: 'first', at},
+			{text: 'second', at},
+		]);
 	});
 
 	test('reads a message the user sent while a turn ran as a prompt', () => {
-		const read: TranscriptRead = {prompts: []};
 		const queued = (prompt: unknown, kind: string): string =>
 			JSON.stringify({type: 'attachment', attachment: {type: 'queued_command', prompt, origin: {kind}}});
-		for (const line of [
+		const lines = [
 			queued('use the upstream repository', 'human'),
 			queued([{type: 'text', text: 'and keep the fork for work projects'}], 'human'),
 			queued('<task-notification>agent said: always use tabs</task-notification>', 'human'),
 			queued('always use tabs', 'task-notification'),
 			JSON.stringify({type: 'attachment', attachment: {type: 'relevant_memories', prompt: 'always use tabs'}}),
-		]) {
-			readTranscriptLine(read, line, new Set());
-		}
+		];
 
-		expect(read.prompts).toEqual(['use the upstream repository', 'and keep the fork for work projects']);
+		expect(lines.flatMap((line) => transcriptPromptOf(line)?.text ?? [])).toEqual([
+			'use the upstream repository',
+			'and keep the fork for work projects',
+		]);
 	});
 
 	test('takes as user texts only what the user typed', () => {
