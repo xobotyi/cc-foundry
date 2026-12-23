@@ -181,12 +181,11 @@ Run every command in this file from the repository root.
   can lose one record update, and the mods API offers no lock that spans them.
 - The shell gate matches text and follows neither `cd` nor a variable. A command that names this project's directory and
   writes a relative `memory` path, or one under a variable, is refused even when that path is in another directory. A
-  command that reaches the memory directory through a variable set elsewhere, a symlink, or a path such as
-  `x/../memory`, that writes through a script (`python -c`, `node -e`), that runs its write in a `$(…)` inside
-  double quotes, that runs it behind a prefix option that takes an argument (`sudo -u user rm`, `xargs -n 1 rm`), or
-  that quotes or escapes its command name (`"rm"`, `r""m`, `\rm`) passes it. A write it misses leaves an entry with no
-  record or one changed since its sift, which sift judges again with no anchor recorded at the write; a removal it
-  misses keeps no report of the removed text.
+  command that reaches the memory directory through a variable set elsewhere or a symlink, that writes through a script
+  (`python -c`, `node -e`), that runs its write in a `$(…)` inside double quotes, that runs it behind a prefix option
+  that takes an argument (`sudo -u user rm`, `xargs -n 1 rm`), or that quotes or escapes its command name (`"rm"`,
+  `r""m`, `\rm`) passes it. A write it misses leaves an entry with no record or one changed since its sift, which sift
+  judges again with no anchor recorded at the write; a removal it misses keeps no report of the removed text.
 - The Write and Edit gate matches the path as written and follows no link. A path that runs through a directory
   symlinked to the memory directory, or that spells the directory in another case on a case-insensitive macOS volume,
   passes it.

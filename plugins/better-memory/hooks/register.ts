@@ -185,6 +185,7 @@ export type AnchorContext = {
 };
 
 export type Paths = {
+	home: string | undefined;
 	projectRoot: string;
 	configDir: string;
 	projectDir: string;
@@ -317,6 +318,10 @@ const UNVERIFIED_NOTE =
 const MAX_SIFT_USD = '5';
 /** An absolute path on a Windows drive. */
 const DRIVE_PATH = /^[a-zA-Z]:[\\/]/;
+/** The text before a path segment, or before a path. */
+const SEGMENT_START = /(?:^|[^\w.-])$/;
+/** The start of an absolute path spelled with `/` and with no variable in it. */
+const ABSOLUTE_PATH = /^(?:[a-zA-Z]:)?\/[^$]*$/;
 /** The most bytes `$.fs.read` answers in one call. */
 const MAX_READ_BYTES = 4 * 1024 * 1024;
 const NEWLINE = 10;
@@ -608,15 +613,16 @@ async function pathsOf($: EngineInterface, session: Session): Promise<Paths> {
 		$.env.get('CLAUDE_CONFIG_DIR'),
 		$.settings.read({key: 'autoMemoryDirectory'}),
 	]);
-	const configDir = spelledOf(configEnv ?? `${home ?? ''}/.claude`);
+	const configDir = resolvedOf(spelledOf(configEnv ?? `${home ?? ''}/.claude`));
 	const root = repo?.root ?? sessionRoot;
 	const projectRoot = spelledOf(root);
 	const projectDir = await projectDirOf($, configDir, root);
 	const memoryDir =
 		typeof customDir === 'string' && customDir !== ''
-			? spelledOf(expandHome(customDir, home)).replace(/\/+$/, '')
+			? resolvedOf(spelledOf(expandHome(customDir, home)))
 			: `${projectDir}/memory`;
-	const paths: Paths = {projectRoot, configDir, projectDir, memoryDir, dataDir: `${parentOf(memoryDir)}/better-memory`};
+	const dataDir = `${parentOf(memoryDir)}/better-memory`;
+	const paths: Paths = {home, projectRoot, configDir, projectDir, memoryDir, dataDir};
 	session.paths = paths;
 
 	return paths;
@@ -675,9 +681,7 @@ async function gateShell(
 
 	const paths = await pathsOf($, session);
 
-	return referencesMemory(command, paths.memoryDir, await homeOf($))
-		? {decision: 'deny', reason: BASH_REFUSAL}
-		: next(e);
+	return referencesMemory(command, paths) ? {decision: 'deny', reason: BASH_REFUSAL} : next(e);
 }
 
 /**
@@ -1677,9 +1681,8 @@ function isMemoryWrite(session: Session, e: ToolCallInput): boolean {
 
 function isShellOnMemory(session: Session, input: unknown): boolean {
 	const command = (input as {command?: unknown} | undefined)?.command;
-	const memoryDir = session.paths?.memoryDir;
 
-	return typeof command === 'string' && (memoryDir === undefined || referencesMemory(command, memoryDir, undefined));
+	return typeof command === 'string' && (session.paths === undefined || referencesMemory(command, session.paths));
 }
 
 function memoryPointerOf(session: Session): string {
@@ -1801,16 +1804,16 @@ export function recallOf(text: string, memoryDir: string, contents: ReadonlyMap<
 	return {lead, memories};
 }
 
-/** An absolute path with its `.` and `..` segments folded as text; no link is followed. */
+/** A path with its `.` and `..` segments folded as text; no link is followed. */
 function resolvedOf(path: string): string {
-	const drive = DRIVE_PATH.test(path) ? path.slice(0, 2) : '';
+	const root = /^(?:[a-zA-Z]:)?\//.exec(path)?.[0] ?? '';
 	const segments: string[] = [];
-	for (const segment of path.slice(drive.length).split('/')) {
+	for (const segment of path.slice(root.length).split('/')) {
 		if (segment === '..') segments.pop();
 		else if (segment !== '' && segment !== '.') segments.push(segment);
 	}
 
-	return `${drive}/${segments.join('/')}`;
+	return `${root}${segments.join('/')}`;
 }
 
 export type Frontmatter = {name?: string; description?: string; type?: string; originSessionId?: string};
@@ -1875,26 +1878,51 @@ function yamlScalarOf(text: string): string {
 	return /^[-?:,[\]{}#&*!|>'"%@`]|: | #/.test(text) ? JSON.stringify(text) : text;
 }
 
+/** The paths a store is known by in a command. */
+type StorePaths = Pick<Paths, 'memoryDir' | 'projectDir' | 'home'>;
+
 /**
  * Whether a command names the memory directory, by its last two path segments or from `~`; or names the directory that
  * holds it, in one of the same ways, beside a path of its name relative to that directory or to a variable, as a command
- * that changes into that directory does. A longer path to a directory of that name is another directory. Letter case
- * counts except on Windows.
+ * that changes into that directory does. A longer path to a directory of that name is another directory. The last two
+ * segments of the default directory hold the project key, so they are its own; those of a directory the user set are
+ * not, so an absolute path must then be the directory's. Letter case counts except on Windows.
  */
-export function referencesMemory(command: string, memoryDir: string, home: string | undefined): boolean {
-	const text = comparableOf(command, memoryDir);
+export function referencesMemory(command: string, {memoryDir, projectDir, home}: StorePaths): boolean {
+	const unquoted = comparableOf(command, memoryDir).replace(/['"]/g, '');
+	const text = withoutStepsBack(unquoted.replace(/\/(?:\.?\/)+/g, '/'));
 	const ownDir = comparableOf(memoryDir, memoryDir);
 	const homeDir = home === undefined ? undefined : comparableOf(home, memoryDir);
-	const spellingsOf = (dir: string): string[] => [
-		dir.split('/').slice(-2).join('/'),
-		...(homeDir !== undefined && dir.startsWith(`${homeDir}/`) ? [`~${dir.slice(homeDir.length)}`] : []),
-	];
-	if (spellingsOf(ownDir).some((dir) => occursAsPath(text, dir, false))) return true;
+	const isKeyed = parentOf(memoryDir) === projectDir;
+	const isNamed = (dir: string): boolean => {
+		const end = dir.split('/').slice(-2).join('/');
+		const isOther = (prefix: string): boolean => !isKeyed && ABSOLUTE_PATH.test(prefix) && `${prefix}${end}` !== dir;
+
+		return (
+			occursAsPath(text, end, (prefix) => SEGMENT_START.test(prefix) && !isOther(prefix)) ||
+			(homeDir !== undefined &&
+				dir.startsWith(`${homeDir}/`) &&
+				occursAsPath(text, `~${dir.slice(homeDir.length)}`, (prefix) => SEGMENT_START.test(prefix)))
+		);
+	};
+	if (isNamed(ownDir)) return true;
 
 	const parent = parentOf(ownDir);
-	const namesParent = spellingsOf(parent).some((dir) => occursAsPath(text, dir, false));
 
-	return namesParent && occursAsPath(text, ownDir.slice(parent.length + 1), true);
+	return (
+		isNamed(parent) &&
+		occursAsPath(text, ownDir.slice(parent.length + 1), (prefix) => /^(?:(?:\.{0,2}|\$[^/]+)\/)?$/.test(prefix))
+	);
+}
+
+/**
+ * A command with each `name/../` of its paths folded. A `$name`, or a `~name` that starts a path, stays, because it can
+ * hold more than one segment.
+ */
+function withoutStepsBack(command: string): string {
+	const folded = command.replace(/(?<![^\s`=;&|()<>/])(?!\.{1,2}\/|(?<!\/)~)[^\s`=;&|()<>/$]+\/\.\.\//, '');
+
+	return folded === command ? command : withoutStepsBack(folded);
 }
 
 const FILE_COMMANDS = new Set([
@@ -1972,17 +2000,13 @@ function isWritingCommand(segment: string): boolean {
 	return FILE_COMMANDS.has(command);
 }
 
-/**
- * Whether `text` occurs in `command` as whole path segments: at the start of a relative path when `isRelative`, anywhere
- * in a path otherwise.
- */
-function occursAsPath(command: string, text: string, isRelative: boolean): boolean {
+/** Whether `text` occurs in an unquoted command as whole path segments, below a start of the path `isStart` accepts. */
+function occursAsPath(command: string, text: string, isStart: (prefix: string) => boolean): boolean {
 	for (let at = command.indexOf(text); at !== -1; at = command.indexOf(text, at + 1)) {
 		const after = command[at + text.length];
-		const prefix = (/[^\s=;&|()<>]*$/.exec(command.slice(0, at))?.[0] ?? '').replace(/['"]/g, '');
-		const isEnd = after === undefined || /[/\s'"`;&|)},*]/.test(after);
-		const isStart = (isRelative ? /^(?:(?:\.{0,2}|\$[^/]+)\/)?$/ : /(?:^|[^\w.-])$/).test(prefix);
-		if (isEnd && isStart) return true;
+		const prefix = /[^\s=;&|()<>]*$/.exec(command.slice(0, at))?.[0] ?? '';
+		const isEnd = after === undefined || /[/\s`;&|)},*]/.test(after);
+		if (isEnd && isStart(prefix)) return true;
 	}
 
 	return false;

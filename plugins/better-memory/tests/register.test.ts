@@ -450,6 +450,49 @@ describe('the write gate', () => {
 		expect(checks.map((check) => check.decision)).toEqual(reads.map(() => 'allow'));
 	});
 
+	test('refuses a shell write to a memory directory the user set, and passes one to a like-named directory', async ($, on) => {
+		machineOf(on, {settings: {autoMemoryDirectory: '~/memory'}});
+		await $.session.start(HEADLESS);
+		const decisionOf = async (command: string): Promise<string | undefined> =>
+			(await $.tool.check({tool: 'Bash', input: {command}})).decision;
+
+		expect(await decisionOf('rm ~/memory/old.md')).toBe('deny');
+		expect(await decisionOf(`rm ${HOME}/memory/old.md`)).toBe('deny');
+		expect(await decisionOf(`rm ${HOME}//memory/old.md`)).toBe('deny');
+		expect(await decisionOf('rm /srv/u/memory/old.md')).not.toBe('deny');
+		expect(await decisionOf(`rm /srv${HOME}/memory/old.md`)).not.toBe('deny');
+	});
+
+	test('guards a memory directory the user set inside the project directory as any other the user set', async ($, on) => {
+		machineOf(on, {settings: {autoMemoryDirectory: `${PROJECT}/notes/memory`}});
+		await $.session.start(HEADLESS);
+		const decisionOf = async (command: string): Promise<string | undefined> =>
+			(await $.tool.check({tool: 'Bash', input: {command}})).decision;
+
+		expect(await decisionOf(`rm ${PROJECT}/notes/memory/old.md`)).toBe('deny');
+		expect(await decisionOf(`cd ${PROJECT} && rm notes/memory/old.md`)).toBe('deny');
+		expect(await decisionOf('rm /srv/notes/memory/old.md')).not.toBe('deny');
+	});
+
+	test('guards the store under a `CLAUDE_CONFIG_DIR` with `..` in it', async ($, on) => {
+		machineOf(on, {env: {CLAUDE_CONFIG_DIR: `${HOME}/x/../.claude`}});
+		await $.session.start(HEADLESS);
+		const written = await $.tool.call({tool: 'Write', file_path: `${MEMORY}/rust.md`, content: FACT});
+
+		expect(written.deny).toContain(WRITE);
+	});
+
+	test('guards the directory a set path with `..` in it leads to', async ($, on) => {
+		const observed = machineOf(on, {settings: {autoMemoryDirectory: '~/x/../notes/'}});
+		await $.session.start(HEADLESS);
+		const written = await $.tool.call({tool: 'Write', file_path: `${HOME}/notes/rust.md`, content: FACT});
+		const {decision} = await $.tool.check({tool: 'Bash', input: {command: 'rm ~/notes/rust.md'}});
+
+		expect(observed.files.has(`${HOME}/notes/MEMORY.md`)).toBe(true);
+		expect(written.deny).toContain(WRITE);
+		expect(decision).toBe('deny');
+	});
+
 	test('refuses a shell write into the memory directory in any of the forms it can take', async ($, on) => {
 		machineOf(on);
 		await $.session.start(HEADLESS);
@@ -468,6 +511,11 @@ describe('the write gate', () => {
 			`cd ${PROJECT}; rm memory/rust.md`,
 			'cd "$HOME/.claude/projects/-repo" && rm memory/rust.md',
 			`cd ${DATA} && rm ../memory/rust.md`,
+			`rm ${PROJECT}/x/y/../../memory/rust.md`,
+			`rm ${PROJECT}/x~y/../memory/rust.md`,
+			`rm ${PROJECT}/.//memory/rust.md`,
+			`rm "${PROJECT}"/memory/rust.md`,
+			'rm /srv/dotfiles/claude/projects/-repo/memory/rust.md',
 			`D=${PROJECT}; rm "$D/memory/rust.md" "$D"/memory/go.md`,
 			`rm -rf ${MEMORY}*`,
 		];
@@ -1650,8 +1698,11 @@ describe('on Windows', () => {
 			content: FACT,
 		});
 
+		const {decision} = await $.tool.check({tool: 'Bash', input: {command: 'rm /c/Users/u/notes/memory/rust.md'}});
+
 		expect(observed.files.has('C:/Users/u/notes/memory/MEMORY.md')).toBe(true);
 		expect(written.deny).toContain(WRITE);
+		expect(decision).toBe('deny');
 	});
 
 	test('names the tools of the mod in the memory section, which spells the directory with `\\`', async ($, on) => {
