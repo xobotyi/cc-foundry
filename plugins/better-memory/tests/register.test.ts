@@ -517,6 +517,7 @@ describe('the write gate', () => {
 			`rm "${PROJECT}"/memory/rust.md`,
 			'rm /srv/dotfiles/claude/projects/-repo/memory/rust.md',
 			`D=${PROJECT}; rm "$D/memory/rust.md" "$D"/memory/go.md`,
+			`null=${MEMORY}/rust.md; echo x > $null`,
 			`rm -rf ${MEMORY}*`,
 		];
 
@@ -1765,6 +1766,60 @@ describe('on Windows', () => {
 
 		expect(await Promise.all(writes.map(decisionOf))).toEqual(writes.map(() => 'deny'));
 		expect(await Promise.all(others.map(decisionOf))).toEqual(others.map(() => 'allow'));
+	});
+
+	test('refuses a PowerShell command that changes the memory directory, and passes other commands', async ($, on) => {
+		machineOf(on, {isWindows: true});
+		await $.session.start(START);
+		const entry = `${WINDOWS_MEMORY}\\rust.md`;
+		const writes = [
+			`Remove-Item -LiteralPath '${entry}' -Confirm:$false`,
+			'Remove-Item "$env:USERPROFILE\\.claude\\projects\\C--work-repo\\memory\\rust.md"',
+			'del ~\\.claude\\projects\\C--work-repo\\memory\\rust.md',
+			`Get-ChildItem ${WINDOWS_MEMORY} -Filter *.md | remove-item`,
+			`Get-ChildItem ${WINDOWS_MEMORY} | ForEach-Object { ri $_.FullName }`,
+			`Set-Location ${WINDOWS_PROJECT}; Set-Content memory\\rust.md 'x'`,
+			'cd "$env:USERPROFILE\\.claude\\projects\\C--work-repo"; ri memory\\rust.md',
+			`Get-ChildItem "${WINDOWS_MEMORY}\\"; Remove-Item "${entry}"`,
+			`$text = 'x'; $text | Out-File -Encoding utf8 "${entry}"`,
+			`'x' > ${entry}`,
+			`$old = Copy-Item notes.md ${entry} -PassThru`,
+			`[System.IO.File]::WriteAllText('${entry}', 'x')`,
+			`@'\nthe user's note\n'@ | Set-Content '${entry}'`,
+		];
+		const others = [
+			`Get-Content '${entry}' 2>$null; Get-ChildItem "${WINDOWS_MEMORY}\\" 2>&1 | Select-Object Name`,
+			`foreach ($f in Get-ChildItem ${WINDOWS_MEMORY}) { $n = $f.Name; "rm $n > x" }`,
+			`Write-Output @'\nuser's file; rm x > y\n'@; Get-Content ${entry}`,
+			`Remove-Item '${WINDOWS_DATA}\\review.md'`,
+			`Remove-Item '${WINDOWS_ROOT}\\notes.md'`,
+		];
+		const decisionOf = async (command: string): Promise<string> =>
+			(await $.tool.check({tool: 'PowerShell', input: {command}})).decision;
+
+		expect(await Promise.all(writes.map(decisionOf))).toEqual(writes.map(() => 'deny'));
+		expect(await Promise.all(others.map(decisionOf))).toEqual(others.map(() => 'allow'));
+	});
+
+	test('keeps a PowerShell command the session ran as an anchor, and no read of an entry', async ($, on) => {
+		const observed = machineOf(on, {isWindows: true});
+		await $.session.start(START);
+		const entryRead = 'Get-Content "$env:USERPROFILE\\.claude\\projects\\C--work-repo\\memory\\old.md"';
+		observed.uses.push(
+			useOf('p1', 'PowerShell', {command: 'Get-Command rg'}),
+			useOf('p2', 'PowerShell', {command: entryRead}),
+		);
+
+		const saved = await $.tool.call({
+			tool: WRITE,
+			...RUST_ENTRY,
+			anchors: [{command: 'Get-Command rg'}, {command: entryRead}],
+		});
+
+		expect(saved.result).toBe('Saved user-rust.md.');
+		expect(recordsOf(observed, WINDOWS_DATA).entries['user-rust.md']?.anchors).toEqual([
+			{type: 'command', tool: 'PowerShell', input: 'Get-Command rg', output: 'out'},
+		]);
 	});
 
 	test('confirms a file the session read, cited with either separator, and no file of the memory directory', async ($, on) => {
