@@ -1876,18 +1876,20 @@ function yamlScalarOf(text: string): string {
 }
 
 /**
- * Whether a command names the memory directory: by its full path, from `~`, or by its last two path segments; or names
- * the directory that holds it beside a path segment of its name, as a command that changes into that directory does.
- * Letter case counts except on Windows.
+ * Whether a command names the memory directory, by its last two path segments or from `~`; or names the directory that
+ * holds it, in one of the same ways, beside a path of its name relative to that directory or to a variable, as a command
+ * that changes into that directory does. A longer path to a directory of that name is another directory. Letter case
+ * counts except on Windows.
  */
 export function referencesMemory(command: string, memoryDir: string, home: string | undefined): boolean {
 	const text = comparableOf(command, memoryDir);
 	const ownDir = comparableOf(memoryDir, memoryDir);
 	const homeDir = home === undefined ? undefined : comparableOf(home, memoryDir);
-	const spellingsOf = (dir: string): string[] =>
-		homeDir !== undefined && dir.startsWith(`${homeDir}/`) ? [dir, `~${dir.slice(homeDir.length)}`] : [dir];
-	if (spellingsOf(ownDir).some((dir) => text.includes(dir))) return true;
-	if (text.includes(ownDir.split('/').slice(-2).join('/'))) return true;
+	const spellingsOf = (dir: string): string[] => [
+		dir.split('/').slice(-2).join('/'),
+		...(homeDir !== undefined && dir.startsWith(`${homeDir}/`) ? [`~${dir.slice(homeDir.length)}`] : []),
+	];
+	if (spellingsOf(ownDir).some((dir) => occursAsPath(text, dir, false))) return true;
 
 	const parent = parentOf(ownDir);
 	const namesParent = spellingsOf(parent).some((dir) => occursAsPath(text, dir, false));
@@ -1970,13 +1972,16 @@ function isWritingCommand(segment: string): boolean {
 	return FILE_COMMANDS.has(command);
 }
 
-/** Whether `text` occurs in `command` ending at a path boundary, and starting at one when `isSegment`. */
-function occursAsPath(command: string, text: string, isSegment: boolean): boolean {
+/**
+ * Whether `text` occurs in `command` as whole path segments: at the start of a relative path when `isRelative`, anywhere
+ * in a path otherwise.
+ */
+function occursAsPath(command: string, text: string, isRelative: boolean): boolean {
 	for (let at = command.indexOf(text); at !== -1; at = command.indexOf(text, at + 1)) {
 		const after = command[at + text.length];
-		const before = command[at - 1];
-		const isEnd = after === undefined || /[/\s'"]/.test(after);
-		const isStart = !isSegment || before === undefined || /[\s/'"=]/.test(before);
+		const prefix = (/[^\s=;&|()<>]*$/.exec(command.slice(0, at))?.[0] ?? '').replace(/['"]/g, '');
+		const isEnd = after === undefined || /[/\s'"`;&|)},*]/.test(after);
+		const isStart = (isRelative ? /^(?:(?:\.{0,2}|\$[^/]+)\/)?$/ : /(?:^|[^\w.-])$/).test(prefix);
 		if (isEnd && isStart) return true;
 	}
 

@@ -465,6 +465,11 @@ describe('the write gate', () => {
 			`find ${MEMORY} -name '*.md' -print0 | xargs -0 rm`,
 			`find ${MEMORY} -name '*.md' -exec rm {} \\;`,
 			`if true; then sudo -E rm ${MEMORY}/rust.md; fi`,
+			`cd ${PROJECT}; rm memory/rust.md`,
+			'cd "$HOME/.claude/projects/-repo" && rm memory/rust.md',
+			`cd ${DATA} && rm ../memory/rust.md`,
+			`D=${PROJECT}; rm "$D/memory/rust.md" "$D"/memory/go.md`,
+			`rm -rf ${MEMORY}*`,
 		];
 
 		const checks = await Promise.all(writes.map(async (command) => $.tool.check({tool: 'Bash', input: {command}})));
@@ -477,13 +482,20 @@ describe('the write gate', () => {
 		await $.session.start(HEADLESS);
 
 		const read = await $.tool.check({tool: 'Bash', input: {command: `cat ${MEMORY}/rust.md`}, isReadOnly: true});
-		const other = await $.tool.check({
-			tool: 'Bash',
-			input: {command: `rm ${HOME}/.claude/projects/-other/memory/a.md`},
-		});
+		const others = await Promise.all(
+			[
+				`rm ${HOME}/.claude/projects/-other/memory/a.md`,
+				`cd ${PROJECT}; rm ${HOME}/.claude/projects/-other/memory/a.md`,
+				`cd ${PROJECT} && rm ../-other/memory/a.md`,
+				'cd "$HOME/.claude/projects/-repo" && rm "$HOME/.claude/projects/-other/memory/a.md"',
+				`rm ${HOME}/.claude/projects/-home-u-repo/memory/a.md`,
+				'cd /tmp/old-projects/-repo; mkdir memory',
+				`rm ${PROJECT}/memory-old/a.md`,
+			].map(async (command) => $.tool.check({tool: 'Bash', input: {command}})),
+		);
 
 		expect(read.decision).toBe('allow');
-		expect(other.decision).toBe('allow');
+		expect(others.map((check) => check.decision)).toEqual(others.map(() => 'allow'));
 	});
 
 	test("allows the mod's own tools without a permission prompt", async ($, on) => {
