@@ -20,7 +20,8 @@ Run every command in this file from the repository root.
   `claude plugin validate plugins/better-memory` lists its hooks.
 - **`tests/register.test.ts`** — the test-kit suite. Run `claude plugin test plugins/better-memory` after any change to
   the module.
-- **`types/tools.d.ts`** — declares the inputs of the mod's three tools for the type checker.
+- **`types/tools.d.ts`** — declares the inputs of the mod's three tools and the base64 methods of `Uint8Array` for the
+  type checker. `claude plugin validate` checks a mod against the `es2023` library, which lacks these methods.
 - **`tsconfig.json`** — extends `.claude-plugin/types/tsconfig.json`, which Claude Code generates for its own version
   and gitignores. Start `claude --plugin-dir plugins/better-memory` interactively once to generate it, then type-check
   with `yarn dlx -p typescript tsc -p plugins/better-memory`.
@@ -124,9 +125,9 @@ Run every command in this file from the repository root.
     writing session, the pages the entries link, and the entries, each with the anchors recorded with it. Sift answers
     one JSON verdict per entry: promote, propose-instruction, or remove.
   - The writing session is the record's origin, else the `originSessionId` Claude Code stamps in an entry's frontmatter.
-    The mod streams that session's transcript through `cat`, because `$.fs.read` refuses a file over 4 MiB, and keeps
-    the last 40 user prompts before the entry's write, each cut to 4,000 characters. A session whose transcript Claude
-    Code has deleted gives none.
+    The mod reads that session's transcript by ranges, because `$.fs.read` refuses an answer over 4 MiB, and keeps the
+    last 40 user prompts before the entry's write, each cut to 4,000 characters. A session whose transcript Claude Code
+    has deleted gives none.
   - A user prompt, here and in the quote check at a write, is only what the user typed. Claude Code stores compaction
     summaries, messages from other Claude sessions, task notifications, and reminders as user messages too, and
     `$.session.messages()` flags none of them, so `NOT_TYPED` matches their opening text; the transcript also marks a

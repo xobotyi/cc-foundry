@@ -3,7 +3,7 @@
 # better-memory
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Claude Code 2.1.319+](https://img.shields.io/badge/Claude%20Code-2.1.319%2B%20mod-d97757.svg)](https://claude.com/blog/claude-code-mods)
+[![Claude Code 2.1.333+](https://img.shields.io/badge/Claude%20Code-2.1.333%2B%20mod-d97757.svg)](https://claude.com/blog/claude-code-mods)
 
 </div>
 

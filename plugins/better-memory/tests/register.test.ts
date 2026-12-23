@@ -86,6 +86,10 @@ type Machine = {
 	readonly root?: string;
 	readonly pausedStat?: {readonly path: string; readonly nth: number; readonly onPause: () => Promise<void>};
 	readonly transcript?: readonly object[];
+	/** Files another session deletes in the moment the mod reads or removes them. */
+	readonly deletedElsewhere?: readonly string[];
+	/** Files the system refuses to delete, as Windows does with a file another process holds open. */
+	readonly undeletable?: readonly string[];
 };
 
 type Observed = {
@@ -153,9 +157,19 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 		value: files.has(e.path) || [...files.keys()].some((path) => path.startsWith(`${e.path}/`)),
 	}));
 	on('fs.read', ($, e) => {
+		if (machine.deletedElsewhere?.includes(e.path) === true) files.delete(e.path);
 		const file = files.get(e.path);
 		if (file === undefined) throw new Error(`ENOENT ${e.path}`);
-		return {value: file.text};
+		if (e.as !== 'bytes') return {value: file.text};
+		const offset = e.offset ?? 0;
+		const bytes = new TextEncoder().encode(file.text).slice(offset, offset + (e.length ?? Infinity));
+		return {value: {base64: bytes.toBase64()}};
+	});
+	on('fs.remove', ($, e) => {
+		if (machine.undeletable?.includes(e.path) === true) throw new Error(`EBUSY ${e.path}`);
+		const isPresent = files.delete(e.path);
+		if (!isPresent || machine.deletedElsewhere?.includes(e.path) === true) throw new Error(`ENOENT ${e.path}`);
+		return {value: undefined};
 	});
 	let isReportSeen = false;
 	on('fs.write', ($, e) => {
@@ -191,11 +205,6 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 		}
 		return {value: [...listed].map(([name, entry]) => ({name, ...entry, isLink: false}))};
 	});
-	on('process.run', ($, e) => {
-		if (e.argv[0] === 'rm')
-			for (const path of e.argv.slice(1).filter((arg) => !arg.startsWith('-'))) files.delete(path);
-		return {value: {exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false}};
-	});
 	on('store.get', ($, e) => ({value: store.get(e.key)}));
 	on('store.set', ($, e) => {
 		store.set(e.key, e.value);
@@ -211,11 +220,6 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	});
 	on('tool.check', ($, e) => ({decision: e.tool.startsWith('mcp__') ? 'ask' : 'allow'}));
 	on('process.spawn', async function* ($, e) {
-		if (e.argv[0] === 'cat') {
-			const text = files.get(e.argv[1] ?? '')?.text ?? '';
-			for (const part of [text.slice(0, 50), text.slice(50)]) yield {stream: 'stdout' as const, text: part};
-			return {value: {code: 0, signal: null}};
-		}
 		observed.spawns.push(e.input ?? '');
 		observed.spawnArgvs.push([...e.argv]);
 		for (const event of machine.siftEvents ?? []) yield {stream: 'stdout' as const, text: `${JSON.stringify(event)}\n`};
@@ -639,6 +643,19 @@ describe('write_entry', () => {
 		]);
 	});
 
+	test('confirms a quote in a transcript larger than one read, where a read ends inside a character', async ($, on) => {
+		const said = {type: 'user', message: {content: 'Запомни: я новичок в Rust.'}};
+		const readEnd = 4 * 1024 * 1024;
+		const untilSaid = JSON.stringify(said).indexOf('З') + '{"pad":""}\n'.length;
+		const observed = machineOf(on, {transcript: [{pad: 'x'.repeat(readEnd - 1 - untilSaid)}, said]});
+		await $.session.start(HEADLESS);
+
+		const saved = await $.tool.call({tool: WRITE, ...RUST_ENTRY, anchors: [{quote: 'Запомни: я новичок'}]});
+
+		expect(saved.result).toBe('Saved user-rust.md.');
+		expect(recordsOf(observed).entries['user-rust.md']?.anchors).toEqual([{type: 'quote', text: 'Запомни: я новичок'}]);
+	});
+
 	test('finds the memory directory of a project key Claude Code shortened', async ($, on) => {
 		const root = `/${'deep/'.repeat(45)}repo`;
 		const short = `${HOME}/.claude/projects/${root.replace(/[^a-zA-Z0-9]/g, '-').slice(0, 200)}-1x2y`;
@@ -728,6 +745,19 @@ describe('remove_entry', () => {
 		const reports = filesUnder(observed, `${DATA}/reports`);
 		expect(reports.some((path) => path.endsWith('-rust.md'))).toBe(true);
 		expect(reports.some((path) => path.endsWith('-task.md'))).toBe(true);
+	});
+
+	test('says that the entry stays when its file cannot be deleted', async ($, on) => {
+		const observed = machineOf(on, {
+			files: {[`${MEMORY}/rust.md`]: FACT},
+			undeletable: [`${MEMORY}/rust.md`],
+		});
+		await $.session.start(HEADLESS);
+
+		const removed = await $.tool.call({tool: REMOVE, name: 'rust', reason: 'gone'});
+
+		expect(removed.deny).toContain('it stays in place');
+		expect(observed.files.has(`${MEMORY}/rust.md`)).toBe(true);
 	});
 
 	test('refuses a name that is no entry', async ($, on) => {
@@ -1150,6 +1180,25 @@ describe('sift', () => {
 		expect(review).toContain('A rule.');
 		expect(review).not.toContain('kensai.md');
 	});
+
+	test('starts when a session transcript is deleted as sift reads it', async ($, on) => {
+		const path = `${PROJECT}/${ORIGIN}.jsonl`;
+		const observed = machineOf(on, {
+			files: {
+				[path]: JSON.stringify({type: 'user', message: {content: 'Deploys go to eu-west.'}}),
+				[`${MEMORY}/deploy.md`]: `---\nname: deploy\noriginSessionId: ${ORIGIN}\n---\neu-west\n`,
+			},
+			deletedElsewhere: [path],
+		});
+		const clock = mock.clock(on);
+		await $.session.start(INTERACTIVE);
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+
+		expect(observed.spawns[0]).toContain('<entry file="deploy.md" origin="unknown">');
+	});
+
 	test('turns a promotion into a removal when sift did not read the file it cites', async ($, on) => {
 		const observed = machineOf(on, {
 			files: {[`${ROOT}/README.md`]: 'x', [`${MEMORY}/a.md`]: FACT, [`${MEMORY}/b.md`]: FACT},
@@ -1552,6 +1601,22 @@ describe('retention', () => {
 			'open-old',
 			'answered-new',
 		]);
+	});
+
+	test('starts when an expired report is gone already or cannot be deleted', async ($, on) => {
+		const gone = `${DATA}/reports/gone.md`;
+		const locked = `${DATA}/reports/locked.md`;
+		const observed = machineOf(on, {
+			files: {[gone]: 'old', [locked]: 'old'},
+			mtimes: {[gone]: 0, [locked]: 0},
+			deletedElsewhere: [gone],
+			undeletable: [locked],
+		});
+
+		await $.session.start(HEADLESS);
+
+		expect(observed.files.has(locked)).toBe(true);
+		expect(observed.files.has(`${MEMORY}/MEMORY.md`)).toBe(true);
 	});
 });
 
