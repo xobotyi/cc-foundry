@@ -310,6 +310,8 @@ const UNVERIFIED_NOTE =
 	'better-memory: sift has not confirmed this memory entry. Treat it as unverified, and check what it names before ' +
 	'relying on it.';
 const MAX_SIFT_USD = '5';
+/** An absolute path on a Windows drive. */
+const DRIVE_PATH = /^[a-zA-Z]:[\\/]/;
 /** The most bytes `$.fs.read` answers in one call. */
 const MAX_READ_BYTES = 4 * 1024 * 1024;
 const NEWLINE = 10;
@@ -414,7 +416,7 @@ export function register(on: On, options: PluginOptions): void {
 		if (!session.isGuarding || section.text === null) return section;
 		if (await $.env.get('CLAUDE_COWORK_MEMORY_GUIDELINES')) return section;
 		const {memoryDir} = await pathsOf($, session);
-		if (!section.text.includes(`${memoryDir}/`)) return section;
+		if (!comparableOf(section.text, memoryDir).includes(comparableOf(`${memoryDir}/`, memoryDir))) return section;
 
 		return {...section, text: memorySectionOf(memoryDir, await $.env.get('CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES'))};
 	}).catch(() => undefined);
@@ -594,19 +596,20 @@ async function startSession($: EngineInterface, session: Session): Promise<void>
 async function pathsOf($: EngineInterface, session: Session): Promise<Paths> {
 	if (session.paths !== undefined) return session.paths;
 
-	const [repo, root, home, configEnv, customDir] = await Promise.all([
+	const [repo, sessionRoot, home, configEnv, customDir] = await Promise.all([
 		$.session.repo(),
 		$.session.root(),
-		$.env.get('HOME'),
+		homeOf($),
 		$.env.get('CLAUDE_CONFIG_DIR'),
 		$.settings.read({key: 'autoMemoryDirectory'}),
 	]);
-	const configDir = configEnv ?? `${home ?? ''}/.claude`;
-	const projectRoot = repo?.root ?? root;
-	const projectDir = await projectDirOf($, configDir, projectRoot);
+	const configDir = spelledOf(configEnv ?? `${home ?? ''}/.claude`);
+	const root = repo?.root ?? sessionRoot;
+	const projectRoot = spelledOf(root);
+	const projectDir = await projectDirOf($, configDir, root);
 	const memoryDir =
 		typeof customDir === 'string' && customDir !== ''
-			? expandHome(customDir, home).replace(/\/+$/, '')
+			? spelledOf(expandHome(customDir, home)).replace(/\/+$/, '')
 			: `${projectDir}/memory`;
 	const paths: Paths = {projectRoot, configDir, projectDir, memoryDir, dataDir: `${parentOf(memoryDir)}/better-memory`};
 	session.paths = paths;
@@ -614,9 +617,20 @@ async function pathsOf($: EngineInterface, session: Session): Promise<Paths> {
 	return paths;
 }
 
-/** The directory where Claude Code keeps the project's transcripts and, by default, its memory. */
-async function projectDirOf($: EngineInterface, configDir: string, projectRoot: string): Promise<string> {
-	const key = projectKeyOf(projectRoot);
+/** The home directory as Claude Code takes it: `USERPROFILE` on Windows, where Git Bash can set another `HOME`. */
+async function homeOf($: EngineInterface): Promise<string | undefined> {
+	const {platform} = await $.session.info();
+	const home = await (platform === 'windows' ? $.env.get('USERPROFILE') : $.env.get('HOME'));
+
+	return home === undefined ? undefined : spelledOf(home);
+}
+
+/**
+ * The directory where Claude Code keeps the project's transcripts and, by default, its memory. Claude Code makes its key
+ * from `root` as the session gives it, so pass that path and not the mod's spelling of it.
+ */
+async function projectDirOf($: EngineInterface, configDir: string, root: string): Promise<string> {
+	const key = projectKeyOf(root);
 	if (key.length <= PROJECT_KEY_LIMIT) return `${configDir}/projects/${key}`;
 
 	// constraint: Claude Code cuts a key over 200 characters and suffixes a hash of the path that no plugin API exposes
@@ -656,7 +670,7 @@ async function gateShell(
 
 	const paths = await pathsOf($, session);
 
-	return referencesMemory(command, paths.memoryDir, await $.env.get('HOME'))
+	return referencesMemory(command, paths.memoryDir, await homeOf($))
 		? {decision: 'deny', reason: BASH_REFUSAL}
 		: next(e);
 }
@@ -684,7 +698,7 @@ async function writeEntry($: EngineInterface, session: Session, e: WriteEntryCal
 		entryText: input.fact,
 		userTexts: [...stored.prompts, ...userTextsOf(main)],
 		calls,
-		reads: readsOf(calls),
+		reads: comparablePathsOf(readsOf(calls), paths.projectRoot),
 		urls: new Set(
 			calls.flatMap((call) =>
 				call.tool === 'WebFetch' && typeof call.input.url === 'string' ? [normalizedUrl(call.input.url)] : [],
@@ -746,12 +760,16 @@ function citedCallTestOf(citations: readonly Citation[], paths: Paths): (use: To
 	const valuesOf = (kind: Citation['kind']): string[] =>
 		citations.flatMap((citation) => (citation.kind === kind ? [citation.value] : []));
 	const commands = valuesOf('command').map(normalized);
-	const files = new Set(valuesOf('file').map((path) => absolutePathOf(path, paths.projectRoot)));
+	const files = new Set(
+		valuesOf('file').map((path) => comparableOf(absolutePathOf(path, paths.projectRoot), paths.projectRoot)),
+	);
 	const urls = new Set(valuesOf('url').map(normalizedUrl));
 
 	return (use) => {
 		if (!isEvidenceTool(use, paths.memoryDir)) return false;
-		if (use.tool === 'Read') return typeof use.input.file_path === 'string' && files.has(use.input.file_path);
+		if (use.tool === 'Read') {
+			return typeof use.input.file_path === 'string' && files.has(comparableOf(use.input.file_path, paths.projectRoot));
+		}
 		if (use.tool === 'WebFetch') return typeof use.input.url === 'string' && urls.has(normalizedUrl(use.input.url));
 		if (use.tool === 'Grep' && files.size > 0) return true;
 		const input = normalized(callInputOf(use));
@@ -1095,6 +1113,7 @@ async function finishSift($: EngineInterface, session: Session, outcome: SiftOut
 
 	try {
 		if (outcome.answer === undefined) throw new Error(outcome.error ?? 'sift gave no answer');
+		const reads = comparablePathsOf(outcome.reads, paths.projectRoot);
 		const verdicts = await Promise.all(
 			parseVerdicts(
 				outcome.answer,
@@ -1107,7 +1126,7 @@ async function finishSift($: EngineInterface, session: Session, outcome: SiftOut
 					entryText: entry?.text ?? '',
 					userTexts: entry?.session === undefined ? [] : (sift.sessions[entry.session] ?? []),
 					calls: [],
-					reads: outcome.reads,
+					reads,
 					urls: sift.urls,
 					recorded: entry?.record?.anchors ?? [],
 				});
@@ -1348,7 +1367,7 @@ export function readTranscriptLine(read: TranscriptRead, line: string, files: Re
 		if (block.type !== 'tool_use') continue;
 		const path = block.input?.file_path;
 		const name = block.input?.name;
-		const isFileWrite = typeof path === 'string' && [...files].some((file) => path.endsWith(`/${file}`));
+		const isFileWrite = typeof path === 'string' && files.has(path.split(/[\\/]/).at(-1) ?? '');
 		const isToolWrite =
 			typeof block.name === 'string' &&
 			block.name.endsWith('__write_entry') &&
@@ -1668,8 +1687,8 @@ function isMemoryWrite(session: Session, e: ToolCallInput): boolean {
 	const memoryDir = session.paths?.memoryDir;
 	if (e.tool === 'Write' || e.tool === 'Edit') {
 		return memoryDir === undefined
-			? /\/projects\/[^/]+\/memory\//.test(e.file_path)
-			: e.file_path.startsWith(`${memoryDir}/`);
+			? /[\\/]projects[\\/][^\\/]+[\\/]memory[\\/]/i.test(e.file_path)
+			: entryFileOf(e.file_path, memoryDir) !== undefined;
 	}
 
 	return false;
@@ -1716,9 +1735,41 @@ export function projectKeyOf(path: string): string {
 	return path.replace(/[^a-zA-Z0-9]/g, '-');
 }
 
+/**
+ * A text with each Windows path in it in the one spelling the mod compares and shows: `/` for each run of separators
+ * and `.` segments, and an uppercase drive letter, which Git Bash writes as `/c/`.
+ */
+function slashedOf(text: string): string {
+	return text
+		.replace(/(?<![^\s'"`=(<>|&;])\/([a-zA-Z])(?=\/)/g, '$1:')
+		.replace(/[\\/]+(?:\.[\\/]+)*/g, '/')
+		.replace(/(?<![a-zA-Z0-9])[a-z](?=:\/)/g, (drive) => drive.toUpperCase());
+}
+
+/** A path in the spelling the mod keeps, beside its own path `own`: slashed when that is on a drive. */
+function spelledOf(path: string, own = path): string {
+	return DRIVE_PATH.test(own) ? slashedOf(path) : path;
+}
+
+/**
+ * A path or a text in the form the mod compares, beside its own path `own`: when that is on a drive, slashed and in lower
+ * case, because Windows ignores letter case. Pass both sides of a comparison through it.
+ */
+function comparableOf(text: string, own: string): string {
+	return DRIVE_PATH.test(own) ? slashedOf(text).toLowerCase() : text;
+}
+
+function comparablePathsOf(paths: ReadonlySet<string>, own: string): Set<string> {
+	return new Set([...paths].map((path) => comparableOf(path, own)));
+}
+
+function isInside(path: string, dir: string): boolean {
+	return comparableOf(path, dir).startsWith(comparableOf(`${dir}/`, dir));
+}
+
 export function entryFileOf(path: string, memoryDir: string): string | undefined {
-	const resolved = resolvedOf(path);
-	if (!resolved.startsWith(`${memoryDir}/`)) return undefined;
+	const resolved = resolvedOf(spelledOf(path, memoryDir));
+	if (!isInside(resolved, memoryDir)) return undefined;
 	const file = resolved.slice(memoryDir.length + 1);
 
 	return file === '' ? undefined : file;
@@ -1771,13 +1822,14 @@ export function recallOf(text: string, memoryDir: string, contents: ReadonlyMap<
 
 /** An absolute path with its `.` and `..` segments folded as text; no link is followed. */
 function resolvedOf(path: string): string {
+	const drive = DRIVE_PATH.test(path) ? path.slice(0, 2) : '';
 	const segments: string[] = [];
-	for (const segment of path.split('/')) {
+	for (const segment of path.slice(drive.length).split('/')) {
 		if (segment === '..') segments.pop();
 		else if (segment !== '' && segment !== '.') segments.push(segment);
 	}
 
-	return `/${segments.join('/')}`;
+	return `${drive}/${segments.join('/')}`;
 }
 
 export type Frontmatter = {name?: string; description?: string; type?: string; originSessionId?: string};
@@ -1845,17 +1897,21 @@ function yamlScalarOf(text: string): string {
 /**
  * Whether a command names the memory directory: by its full path, from `~`, or by its last two path segments; or names
  * the directory that holds it beside a path segment of its name, as a command that changes into that directory does.
+ * Letter case counts except on Windows.
  */
 export function referencesMemory(command: string, memoryDir: string, home: string | undefined): boolean {
+	const text = comparableOf(command, memoryDir);
+	const ownDir = comparableOf(memoryDir, memoryDir);
+	const homeDir = home === undefined ? undefined : comparableOf(home, memoryDir);
 	const spellingsOf = (dir: string): string[] =>
-		home !== undefined && dir.startsWith(`${home}/`) ? [dir, `~${dir.slice(home.length)}`] : [dir];
-	if (spellingsOf(memoryDir).some((dir) => command.includes(dir))) return true;
-	if (command.includes(memoryDir.split('/').slice(-2).join('/'))) return true;
+		homeDir !== undefined && dir.startsWith(`${homeDir}/`) ? [dir, `~${dir.slice(homeDir.length)}`] : [dir];
+	if (spellingsOf(ownDir).some((dir) => text.includes(dir))) return true;
+	if (text.includes(ownDir.split('/').slice(-2).join('/'))) return true;
 
-	const parent = parentOf(memoryDir);
-	const namesParent = spellingsOf(parent).some((dir) => occursAsPath(command, dir, false));
+	const parent = parentOf(ownDir);
+	const namesParent = spellingsOf(parent).some((dir) => occursAsPath(text, dir, false));
 
-	return namesParent && occursAsPath(command, memoryDir.slice(parent.length + 1), true);
+	return namesParent && occursAsPath(text, ownDir.slice(parent.length + 1), true);
 }
 
 const FILE_COMMANDS = new Set([
@@ -2116,7 +2172,9 @@ export function anchorOf(citation: Citation, context: AnchorContext): Anchor | s
 		case 'file': {
 			const path = absolutePathOf(citation.value, context.projectRoot);
 			if (path.split('/').includes('..')) return `file ${citation.value}: leaves its directory`;
-			if (!context.reads.has(path)) return `file ${citation.value}: ${context.reader} did not read it`;
+			if (!context.reads.has(comparableOf(path, context.projectRoot))) {
+				return `file ${citation.value}: ${context.reader} did not read it`;
+			}
 			return fileAnchorOf(path, context.projectRoot);
 		}
 		case 'url':
@@ -2128,11 +2186,13 @@ export function anchorOf(citation: Citation, context: AnchorContext): Anchor | s
 }
 
 function absolutePathOf(path: string, projectRoot: string): string {
-	return path.startsWith('/') ? path : `${projectRoot}/${path.replace(/^\.?\//, '')}`;
+	const cited = spelledOf(path, projectRoot);
+
+	return cited.startsWith('/') || DRIVE_PATH.test(cited) ? cited : `${projectRoot}/${cited.replace(/^\.?\//, '')}`;
 }
 
 function fileAnchorOf(path: string, projectRoot: string): Anchor {
-	return path.startsWith(`${projectRoot}/`)
+	return isInside(path, projectRoot)
 		? {type: 'file', path: path.slice(projectRoot.length + 1)}
 		: {type: 'source', path};
 }
@@ -2150,7 +2210,7 @@ export function evidenceCallsOf(messages: readonly SessionMessage[], memoryDir: 
 function isEvidenceTool(use: ToolUseSummary, memoryDir: string): boolean {
 	return (
 		(EVIDENCE_TOOLS.has(use.tool) || (use.tool.startsWith('mcp__') && !use.tool.startsWith(MOD_TOOL_PREFIX))) &&
-		!JSON.stringify(use.input).includes(memoryDir)
+		!comparableOf(JSON.stringify(use.input), memoryDir).includes(comparableOf(memoryDir, memoryDir))
 	);
 }
 
@@ -2169,7 +2229,9 @@ export function readsOf(calls: readonly ToolUseSummary[]): Set<string> {
 
 /** The files a Grep result names: in content mode it prints `path:line:` before each matched line. */
 function grepPathsOf(text: string): string[] {
-	return [...text.matchAll(/^(\/[^\n:]+):\d+[:-]/gm)].flatMap((match) => (match[1] === undefined ? [] : [match[1]]));
+	return [...text.matchAll(/^((?:[a-zA-Z]:)?[\\/][^\n:]+):\d+[:-]/gm)].flatMap((match) =>
+		match[1] === undefined ? [] : [match[1]],
+	);
 }
 
 function callInputOf(call: ToolUseSummary): string {
@@ -2585,7 +2647,7 @@ function unquote(text: string): string {
 }
 
 function expandHome(path: string, home: string | undefined): string {
-	return home !== undefined && path.startsWith('~/') ? `${home}${path.slice(1)}` : path;
+	return home !== undefined && /^~[\\/]/.test(path) ? `${home}${path.slice(1)}` : path;
 }
 
 function parentOf(path: string): string {

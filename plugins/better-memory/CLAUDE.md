@@ -43,6 +43,11 @@ Run every command in this file from the repository root.
   plugin API exposes.
 - The project directory is `<config dir>/projects/<key>`, where Claude Code keeps the project's transcripts as
   `<session id>.jsonl`.
+- On Windows the default config directory is under `USERPROFILE`, because a session started outside Git Bash has no
+  `HOME`. The mod spells each of its own paths `C:/dir/file` there, in the texts it shows the model too. Claude Code, a
+  shell command, and a transcript spell the same path `C:\dir\file`, `C:\\dir\\file`, or `/c/dir/file`, in any letter
+  case, so `register.ts` passes both sides through `comparableOf` before it compares such a path or text with a path of
+  the mod.
 - Plugin data sits beside the memory directory in `better-memory/`: `records.json` (each entry's state, origin anchor,
   evidence anchors, and the hash of each anchored file the mod could read, plus instruction proposals), `uses/`,
   `reports/`, and `errors.log` for headless failures. `parseRecords` migrates records that hold the older `evidence` and
@@ -180,8 +185,8 @@ Run every command in this file from the repository root.
   write it misses leaves an entry with no record or one changed since its sift, which sift judges again with no anchor
   recorded at the write; a removal it misses keeps no report of the removed text.
 - The Write and Edit gate matches the path as written and follows no link. A path that runs through a directory
-  symlinked to the memory directory, or that spells the directory in another case on a case-insensitive volume, passes
-  it.
+  symlinked to the memory directory, or that spells the directory in another case on a case-insensitive macOS volume,
+  passes it.
 - An entry written before the plugin has no recorded anchors, so it stays only when its session transcript, a file sift
   reads, or a page the entry links backs it.
 - On a machine with managed settings, a mod outside the managed tier gets no `prompt.*` event. Recall then shows every

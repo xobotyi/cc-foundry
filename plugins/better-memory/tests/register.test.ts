@@ -70,12 +70,23 @@ You have a persistent file-based memory at \`${MEMORY}/\`. This directory alread
 metadata:
   type: user | feedback | project | reference`;
 
+/** A project on a Windows machine, with each path as Claude Code spells it there. */
+const WINDOWS_ROOT = 'C:\\work\\repo';
+const WINDOWS_HOME = 'C:\\Users\\u';
+const WINDOWS_PROJECT = `${WINDOWS_HOME}\\.claude\\projects\\C--work-repo`;
+const WINDOWS_MEMORY = `${WINDOWS_PROJECT}\\memory`;
+const WINDOWS_DATA = `${WINDOWS_PROJECT}\\better-memory`;
+
 type File = {text: string; mtimeMs: number};
 
 type Machine = {
 	readonly files?: Readonly<Record<string, string>>;
 	readonly mtimes?: Readonly<Record<string, number>>;
-	readonly settings?: {readonly cleanupPeriodDays?: number; readonly autoMemoryEnabled?: boolean};
+	readonly settings?: {
+		readonly cleanupPeriodDays?: number;
+		readonly autoMemoryEnabled?: boolean;
+		readonly autoMemoryDirectory?: string;
+	};
 	readonly env?: Readonly<Record<string, string>>;
 	readonly tools?: readonly ToolInfo[];
 	readonly isTerminal?: boolean;
@@ -84,6 +95,7 @@ type Machine = {
 	readonly shell?: string;
 	readonly rewrittenAtReport?: Readonly<Record<string, string>>;
 	readonly root?: string;
+	readonly isWindows?: boolean;
 	readonly pausedStat?: {readonly path: string; readonly nth: number; readonly onPause: () => Promise<void>};
 	readonly transcript?: readonly object[];
 	/** Files another session deletes in the moment the mod reads or removes them. */
@@ -105,16 +117,20 @@ type Observed = {
 
 function machineOf(on: On, machine: Machine = {}): Observed {
 	let clock = 1_000;
+	const isWindows = machine.isWindows === true;
+	const root = machine.root ?? (isWindows ? WINDOWS_ROOT : ROOT);
+	const transcriptPath = isWindows ? `${WINDOWS_PROJECT}\\${SESSION}.jsonl` : TRANSCRIPT;
 	const files = new Map<string, File>();
 	for (const [path, text] of Object.entries(machine.files ?? {})) {
-		files.set(path, {text, mtimeMs: machine.mtimes?.[path] ?? Date.now()});
+		files.set(keyOf(path), {text, mtimeMs: machine.mtimes?.[path] ?? Date.now()});
 	}
 	if (machine.transcript !== undefined) {
-		files.set(TRANSCRIPT, {text: machine.transcript.map((row) => JSON.stringify(row)).join('\n'), mtimeMs: Date.now()});
+		const text = machine.transcript.map((row) => JSON.stringify(row)).join('\n');
+		files.set(keyOf(transcriptPath), {text, mtimeMs: Date.now()});
 	}
 	const write = (path: string, text: string): void => {
 		clock += 1_000;
-		files.set(path, {text, mtimeMs: clock});
+		files.set(keyOf(path), {text, mtimeMs: clock});
 	};
 	const observed: Observed = {
 		files,
@@ -128,12 +144,17 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	};
 	const store = new Map<string, unknown>();
 
-	mock.env(on, {HOME, ...machine.env});
+	mock.env(on, {...(isWindows ? {USERPROFILE: WINDOWS_HOME} : {HOME}), ...machine.env});
 	on('session.start', ($, e) => ({cwd: e.cwd}));
 	on('session.id', () => ({value: SESSION}));
 	on('session.surfaces', () => ({value: machine.isTerminal === true ? ['terminal' as const] : []}));
-	on('session.root', () => ({value: machine.root ?? ROOT}));
-	on('session.info', () => ({value: {transcriptPath: machine.transcript === undefined ? '' : TRANSCRIPT}}));
+	on('session.root', () => ({value: root}));
+	on('session.info', () => ({
+		value: {
+			transcriptPath: machine.transcript === undefined ? '' : transcriptPath,
+			platform: isWindows ? ('windows' as const) : ('macos' as const),
+		},
+	}));
 	on('session.repo', () => ({value: null}));
 	on('settings.read', () => ({value: {...machine.settings}}));
 	on('tool.list', () => ({
@@ -154,11 +175,11 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 				: [],
 	}));
 	on('fs.exists', ($, e) => ({
-		value: files.has(e.path) || [...files.keys()].some((path) => path.startsWith(`${e.path}/`)),
+		value: files.has(keyOf(e.path)) || [...files.keys()].some((path) => path.startsWith(`${keyOf(e.path)}/`)),
 	}));
 	on('fs.read', ($, e) => {
-		if (machine.deletedElsewhere?.includes(e.path) === true) files.delete(e.path);
-		const file = files.get(e.path);
+		if (machine.deletedElsewhere?.includes(e.path) === true) files.delete(keyOf(e.path));
+		const file = files.get(keyOf(e.path));
 		if (file === undefined) throw new Error(`ENOENT ${e.path}`);
 		if (e.as !== 'bytes') return {value: file.text};
 		const offset = e.offset ?? 0;
@@ -167,7 +188,7 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	});
 	on('fs.remove', ($, e) => {
 		if (machine.undeletable?.includes(e.path) === true) throw new Error(`EBUSY ${e.path}`);
-		const isPresent = files.delete(e.path);
+		const isPresent = files.delete(keyOf(e.path));
 		if (!isPresent || machine.deletedElsewhere?.includes(e.path) === true) throw new Error(`ENOENT ${e.path}`);
 		return {value: undefined};
 	});
@@ -184,7 +205,7 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	});
 	const stats = new Map<string, number>();
 	on('fs.stat', async ($, e) => {
-		const value = {kind: 'file' as const, size: 0, mtimeMs: files.get(e.path)?.mtimeMs ?? 0, isLink: false};
+		const value = {kind: 'file' as const, size: 0, mtimeMs: files.get(keyOf(e.path))?.mtimeMs ?? 0, isLink: false};
 		stats.set(e.path, (stats.get(e.path) ?? 0) + 1);
 		if (machine.pausedStat?.path === e.path && machine.pausedStat.nth === stats.get(e.path)) {
 			await machine.pausedStat.onPause();
@@ -194,8 +215,8 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	on('fs.list', ($, e) => {
 		const listed = new Map<string, {kind: 'file' | 'dir'; size: number; mtimeMs: number}>();
 		for (const [path, file] of files) {
-			if (!path.startsWith(`${e.path}/`)) continue;
-			const [name = '', ...deeper] = path.slice(e.path.length + 1).split('/');
+			if (!path.startsWith(`${keyOf(e.path)}/`)) continue;
+			const [name = '', ...deeper] = path.slice(keyOf(e.path).length + 1).split('/');
 			listed.set(
 				name,
 				deeper.length === 0
@@ -237,7 +258,11 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 		observed.calls.push(e.tool);
 		const {tool, tool_use_id: toolUseId, ...input} = e;
 		const text =
-			e.tool === 'Bash' ? (machine.shell ?? 'ok') : e.tool === 'Read' ? (files.get(e.file_path)?.text ?? '') : 'ok';
+			e.tool === 'Bash'
+				? (machine.shell ?? 'ok')
+				: e.tool === 'Read'
+					? (files.get(keyOf(e.file_path))?.text ?? '')
+					: 'ok';
 		observed.uses.push({tool_use_id: toolUseId, tool, input, text});
 		if (e.tool === 'Write') write(e.file_path, e.content);
 		return {result: undefined, text};
@@ -246,7 +271,18 @@ function machineOf(on: On, machine: Machine = {}): Observed {
 	return observed;
 }
 
-function recordsOf(observed: Observed): {
+/**
+ * The key of a path in `Observed.files`. Windows takes either separator for the same file, and on another system the
+ * engine under test takes a drive path as relative and puts its working directory before it.
+ */
+function keyOf(path: string): string {
+	return path.replaceAll('\\', '/').replace(/^\/.*\/(?=[A-Z]:\/)/, '');
+}
+
+function recordsOf(
+	observed: Observed,
+	data = DATA,
+): {
 	entries: Record<
 		string,
 		{
@@ -259,12 +295,18 @@ function recordsOf(observed: Observed): {
 	>;
 	instructionProposals: {instruction: string; status: string}[];
 } {
-	return JSON.parse(observed.files.get(`${DATA}/records.json`)?.text ?? '{"entries":{},"instructionProposals":[]}');
+	return JSON.parse(
+		observed.files.get(keyOf(`${data}/records.json`))?.text ?? '{"entries":{},"instructionProposals":[]}',
+	);
 }
 
 /** The counts in a session's use file, by kind and then by entry file. */
-function usesIn(observed: Observed, session = SESSION): Record<string, Record<string, {count: number}> | undefined> {
-	return JSON.parse(observed.files.get(`${DATA}/uses/${session}.json`)?.text ?? '{}');
+function usesIn(
+	observed: Observed,
+	session = SESSION,
+	data = DATA,
+): Record<string, Record<string, {count: number}> | undefined> {
+	return JSON.parse(observed.files.get(keyOf(`${data}/uses/${session}.json`))?.text ?? '{}');
 }
 
 function filesUnder(observed: Observed, dir: string): string[] {
@@ -1483,6 +1525,269 @@ describe('sift', () => {
 		expect(observed.notes[0]).toContain('better-memory moved 1 instructions');
 		expect(observed.notes[0]).toContain('/better-memory:sift');
 		expect(observed.files.get(`${MEMORY}/MEMORY.md`)?.text).not.toContain('Tabs.');
+	});
+});
+
+describe('on Windows', () => {
+	const START: SessionStartInput = {...HEADLESS, cwd: WINDOWS_ROOT};
+
+	test('keeps the store in the home directory Claude Code takes from USERPROFILE', async ($, on) => {
+		const plain = machineOf(on, {isWindows: true, env: {HOME: 'H:\\'}});
+		await $.session.start(START);
+
+		expect([...plain.files.keys()].filter((path) => !path.startsWith(keyOf(WINDOWS_PROJECT)))).toEqual([]);
+		expect(plain.files.has(keyOf(`${WINDOWS_MEMORY}\\MEMORY.md`))).toBe(true);
+	});
+
+	test('keeps the case of the drive letter in the project key, as Claude Code does', async ($, on) => {
+		const observed = machineOf(on, {isWindows: true, root: 'd:\\work\\repo'});
+		await $.session.start({...START, cwd: 'd:\\work\\repo'});
+
+		const index = `${WINDOWS_HOME}\\.claude\\projects\\d--work-repo\\memory\\MEMORY.md`;
+		expect(observed.files.has(keyOf(index))).toBe(true);
+	});
+
+	test('keeps the store under `CLAUDE_CONFIG_DIR` when that is set', async ($, on) => {
+		const observed = machineOf(on, {isWindows: true, env: {CLAUDE_CONFIG_DIR: 'd:/claude'}});
+		await $.session.start(START);
+
+		const written = await $.tool.call({
+			tool: 'Write',
+			file_path: 'D:\\claude\\projects\\C--work-repo\\memory\\rust.md',
+			content: FACT,
+		});
+
+		expect(observed.files.has('D:/claude/projects/C--work-repo/memory/MEMORY.md')).toBe(true);
+		expect(written.deny).toContain(WRITE);
+	});
+
+	test('refuses a write from `~` when `CLAUDE_CONFIG_DIR` spells the home directory in another case', async ($, on) => {
+		machineOf(on, {isWindows: true, env: {CLAUDE_CONFIG_DIR: 'c:\\users\\u\\.claude'}});
+		await $.session.start(START);
+
+		const {decision} = await $.tool.check({
+			tool: 'Bash',
+			input: {command: 'cd ~/.claude/projects/C--work-repo && rm memory/rust.md'},
+		});
+
+		expect(decision).toBe('deny');
+	});
+
+	test('takes a memory directory set from `~\\`', async ($, on) => {
+		const observed = machineOf(on, {isWindows: true, settings: {autoMemoryDirectory: '~\\notes\\memory\\'}});
+		await $.session.start(START);
+
+		const written = await $.tool.call({
+			tool: 'Write',
+			file_path: `${WINDOWS_HOME}\\notes\\memory\\rust.md`,
+			content: FACT,
+		});
+
+		expect(observed.files.has('C:/Users/u/notes/memory/MEMORY.md')).toBe(true);
+		expect(written.deny).toContain(WRITE);
+	});
+
+	test('names the tools of the mod in the memory section, which spells the directory with `\\`', async ($, on) => {
+		machineOf(on, {isWindows: true});
+		await $.session.start(START);
+
+		const {text} = await $.prompt.section({
+			name: 'memory',
+			text: BUILT_IN_SECTION.replace(`${MEMORY}/`, () => `${WINDOWS_MEMORY}\\`),
+		});
+
+		expect(text).toContain(WRITE);
+		expect(text).not.toContain('write to it directly');
+	});
+
+	test('refuses a Write or Edit in the memory directory in each spelling of its path', async ($, on) => {
+		const observed = machineOf(on, {isWindows: true});
+		await $.session.start(START);
+		const spellings = [
+			`${WINDOWS_MEMORY}\\rust.md`,
+			keyOf(`${WINDOWS_MEMORY}\\rust.md`),
+			`c${WINDOWS_MEMORY.slice(1)}\\rust.md`,
+			`${WINDOWS_MEMORY}\\..\\memory\\rust.md`,
+			`${WINDOWS_MEMORY.toLowerCase()}\\..\\.\\memory\\rust.md`,
+			'/c/Users/u/.claude/projects/C--work-repo/memory/rust.md',
+		];
+
+		const written = await Promise.all(
+			spellings.flatMap((path) => [
+				$.tool.call({tool: 'Write', file_path: path, content: FACT}),
+				$.tool.call({tool: 'Edit', file_path: path, old_string: 'a', new_string: 'b'}),
+			]),
+		);
+		await $.tool.call({tool: 'Write', file_path: `${WINDOWS_ROOT}\\notes.md`, content: FACT});
+
+		expect(written.map((result) => result.deny?.includes(WRITE))).toEqual(written.map(() => true));
+		expect(observed.calls).toEqual(['Write']);
+	});
+
+	test('refuses a Bash write to the memory directory in each spelling of its path, and passes other commands', async ($, on) => {
+		machineOf(on, {isWindows: true});
+		await $.session.start(START);
+		const writes = [
+			`rm '${WINDOWS_MEMORY}\\rust.md'`,
+			`rm '${WINDOWS_MEMORY.toLowerCase()}\\rust.md'`,
+			`echo x > "${WINDOWS_MEMORY.replaceAll('\\', '\\\\')}\\\\rust.md"`,
+			`rm ${keyOf(WINDOWS_MEMORY)}/rust.md`,
+			'rm /c/Users/u/.claude/projects/C--work-repo/memory/rust.md',
+			'rm ~/.claude/projects/C--work-repo/memory/rust.md',
+			'cd /c/Users/u/.claude/projects/C--work-repo && rm memory/rust.md',
+			'cd /c/users/u/.claude/projects/c--work-repo && rm Memory/rust.md',
+		];
+		const others = [
+			`cat '${WINDOWS_MEMORY}\\rust.md'`,
+			`rm '${WINDOWS_DATA}\\review.md'`,
+			`rm '${WINDOWS_ROOT}\\notes.md'`,
+		];
+		const decisionOf = async (command: string): Promise<string> =>
+			(await $.tool.check({tool: 'Bash', input: {command}})).decision;
+
+		expect(await Promise.all(writes.map(decisionOf))).toEqual(writes.map(() => 'deny'));
+		expect(await Promise.all(others.map(decisionOf))).toEqual(others.map(() => 'allow'));
+	});
+
+	test('confirms a file the session read, cited with either separator, and no file of the memory directory', async ($, on) => {
+		const lowerEntry = `C${WINDOWS_MEMORY.slice(1).toLowerCase()}\\old.md`;
+		const dottedEntry = lowerEntry.replace('\\memory\\', '\\.\\memory\\');
+		const observed = machineOf(on, {
+			isWindows: true,
+			files: {
+				[`${WINDOWS_ROOT}\\src\\a.ts`]: 'a',
+				[`${WINDOWS_ROOT}\\src\\b.ts`]: 'b',
+				[`${WINDOWS_ROOT}\\SRC\\b.ts`]: 'b',
+				'D:\\tools\\rg\\README.md': 'rg',
+				[`${WINDOWS_MEMORY}\\old.md`]: FACT,
+				[lowerEntry]: FACT,
+			},
+			transcript: [
+				{
+					type: 'assistant',
+					message: {
+						content: [{type: 'tool_use', id: 't1', name: 'Read', input: {file_path: `${WINDOWS_ROOT}\\src\\b.ts`}}],
+					},
+				},
+				{type: 'user', message: {content: [{type: 'tool_result', tool_use_id: 't1', content: 'b'}]}},
+			],
+		});
+		await $.session.start(START);
+		for (const path of [
+			`${WINDOWS_ROOT}\\src\\a.ts`,
+			'D:\\tools\\rg\\README.md',
+			`${WINDOWS_MEMORY}\\old.md`,
+			lowerEntry,
+			dottedEntry,
+		]) {
+			await $.tool.call({tool: 'Read', file_path: path});
+		}
+
+		const saved = await $.tool.call({
+			tool: WRITE,
+			...RUST_ENTRY,
+			anchors: [
+				{file: 'src\\a.ts'},
+				{file: './src/a.ts'},
+				{file: 'SRC/b.ts'},
+				{file: 'd:/tools/rg/README.md'},
+				{file: `${WINDOWS_MEMORY}\\old.md`},
+				{file: lowerEntry},
+				{file: dottedEntry},
+			],
+		});
+
+		expect(saved.result).toBe('Saved user-rust.md.');
+		expect(recordsOf(observed, WINDOWS_DATA).entries['user-rust.md']?.anchors).toEqual([
+			{type: 'file', path: 'src/a.ts'},
+			{type: 'file', path: 'SRC/b.ts'},
+			{type: 'source', path: 'D:/tools/rg/README.md'},
+		]);
+	});
+
+	test('counts a read and a recall of an entry', async ($, on) => {
+		const path = `${WINDOWS_MEMORY}\\old.md`;
+		const observed = machineOf(on, {isWindows: true, files: {[path]: FACT}});
+		await $.session.start(START);
+
+		const read = await $.tool.call({tool: 'Read', file_path: path});
+		const recalled = await $.prompt.attachment({
+			type: 'relevant_memories',
+			origin: {kind: 'engine'},
+			text: recallTextOf([{path, text: FACT}]),
+		});
+
+		expect(read.context).toEqual([UNVERIFIED]);
+		expect(recalled.text).toContain(UNVERIFIED);
+		const uses = usesIn(observed, SESSION, WINDOWS_DATA);
+		expect(uses.reads?.['old.md']?.count).toBe(1);
+		expect(uses.recalls?.['old.md']?.count).toBe(1);
+	});
+
+	test('applies the verdicts of a sift run that read files by their Windows paths', async ($, on) => {
+		const transcript = [
+			JSON.stringify({type: 'user', message: {content: 'Deploys go to eu-west.'}}),
+			JSON.stringify({
+				type: 'assistant',
+				message: {
+					content: [{type: 'tool_use', name: 'Write', input: {file_path: `${WINDOWS_MEMORY}\\deploy.md`}}],
+				},
+			}),
+			JSON.stringify({type: 'user', message: {content: 'Said after the write.'}}),
+		].join('\n');
+		const reads = [
+			{id: 'r1', name: 'Read', input: {file_path: `${WINDOWS_ROOT}\\deploy\\prod.yaml`}, content: 'eu-west'},
+			{id: 'r2', name: 'Grep', input: {pattern: 'x'}, content: `${WINDOWS_ROOT}\\Makefile:3:x`},
+		];
+		const observed = machineOf(on, {
+			isWindows: true,
+			files: {
+				[`${WINDOWS_PROJECT}\\${ORIGIN}.jsonl`]: transcript,
+				[`${WINDOWS_MEMORY}\\deploy.md`]: `---\nname: deploy\noriginSessionId: ${ORIGIN}\n---\neu-west\n`,
+				[`${WINDOWS_MEMORY}\\progress.md`]: '---\nname: progress\n---\nHalf done.\n',
+				[`${WINDOWS_ROOT}\\deploy\\prod.yaml`]: 'eu-west',
+				[`${WINDOWS_ROOT}\\Makefile`]: 'x',
+			},
+			siftEvents: [
+				...reads.flatMap(({id, name, input, content}) => [
+					{type: 'assistant', message: {content: [{type: 'tool_use', id, name, input}]}},
+					{type: 'user', message: {content: [{type: 'tool_result', tool_use_id: id, content}]}},
+				]),
+				{
+					type: 'result',
+					subtype: 'success',
+					result: siftAnswerOf([
+						{
+							file: 'deploy.md',
+							action: 'promote',
+							scope: 'project',
+							anchors: [{file: 'deploy/prod.yaml'}, {file: 'Makefile'}],
+							reason: 'r',
+						},
+						{file: 'progress.md', action: 'remove', reason: 'r'},
+					]),
+				},
+			],
+		});
+		const clock = mock.clock(on);
+		await $.session.start({...INTERACTIVE, cwd: WINDOWS_ROOT});
+
+		await $.turn.complete(turnOf('Done.'));
+		await clock.advance(30_000);
+		await clock.settle();
+
+		expect(observed.spawns[0]).toContain('Deploys go to eu-west.');
+		expect(observed.spawns[0]).not.toContain('Said after the write.');
+		expect(recordsOf(observed, WINDOWS_DATA).entries).toEqual({
+			'deploy.md': expect.objectContaining({
+				state: 'promoted',
+				anchors: [
+					{type: 'file', path: 'deploy/prod.yaml'},
+					{type: 'file', path: 'Makefile'},
+				],
+			}),
+		});
+		expect(observed.files.has(keyOf(`${WINDOWS_MEMORY}\\progress.md`))).toBe(false);
 	});
 });
 
