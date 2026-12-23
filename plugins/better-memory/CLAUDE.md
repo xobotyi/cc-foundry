@@ -79,15 +79,15 @@ Run every command in this file from the repository root.
   - A Write or Edit whose path as written is in the memory directory, `MEMORY.md` included, is refused with a pointer
     to the tools.
 
-  - A `tool.check` hook, the one event that carries the engine's read-only verdict before a call runs, refuses a Bash
-    command when all three hold:
+  - A `tool.check` hook, the one event that carries the engine's read-only verdict before a call runs, refuses a Bash or
+    PowerShell command when all three hold:
     - it names the memory directory, or names the project directory beside a relative `memory` path, as a `cd` into it
       does;
     - the engine does not mark it `isReadOnly`;
-    - `isShellWrite` finds a write in it.
+    - `isShellWrite`, or `isPowerShellWrite` for PowerShell, finds a write in it.
 
-    The engine leaves a read with a variable, a loop, or a `;` unmarked, so `isShellWrite`, not that verdict, tells such
-    a read from a write. `better-memory/` is no `memory` segment, so the `sift` skill can delete `review.md` from
+    The engine leaves a read with a variable, a loop, or a `;` unmarked, so these two functions, not that verdict, tell
+    such a read from a write. `better-memory/` is no `memory` segment, so the `sift` skill can delete `review.md` from
     the shell. Any command on another project's store passes, apart from the false refusals under Known Limits: that
     project's next session reconciles its records and sift judges the changed files. On a machine with managed settings,
     `cc-plugin-sec-default` announces the refusal of a mod outside the managed tier as a skipped `tool.check` hook in
@@ -182,10 +182,10 @@ Run every command in this file from the repository root.
 - The shell gate matches text and follows neither `cd` nor a variable. A command that names this project's directory and
   writes a relative `memory` path, or one under a variable, is refused even when that path is in another directory. A
   command that reaches the memory directory through a variable set elsewhere or a symlink, that writes through a script
-  (`python -c`, `node -e`), that runs its write in a `$(…)` inside double quotes, that runs it behind a prefix option
-  that takes an argument (`sudo -u user rm`, `xargs -n 1 rm`), or that quotes or escapes its command name (`"rm"`,
-  `r""m`, `\rm`) passes it. A write it misses leaves an entry with no record or one changed since its sift, which sift
-  judges again with no anchor recorded at the write; a removal it misses keeps no report of the removed text.
+  (`python -c`, `node -e`, `cmd /c`), that runs its write in a `$(…)` inside double quotes, that runs it behind a prefix
+  option that takes an argument (`sudo -u user rm`, `xargs -n 1 rm`), or that quotes or escapes its command name
+  (`"rm"`, `r""m`, `\rm`) passes it. A write it misses leaves an entry with no record or one changed since its sift,
+  which sift judges again with no anchor recorded at the write; a removal it misses keeps no report of the removed text.
 - The Write and Edit gate matches the path as written and follows no link. A path that runs through a directory
   symlinked to the memory directory, or that spells the directory in another case on a case-insensitive macOS volume,
   passes it.

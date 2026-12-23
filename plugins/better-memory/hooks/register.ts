@@ -299,7 +299,7 @@ const PAGE_TIMEOUT_MS = 15_000;
 /** The tools that read the web, where no entry is, so each of their calls can show a fact. */
 const WEB_TOOLS = new Set(['WebFetch', 'WebSearch']);
 /** The tools that read this machine: their calls can show a fact unless they name the memory directory. */
-const LOCAL_TOOLS = new Set(['Read', 'Grep', 'Glob', 'Bash', 'LSP']);
+const LOCAL_TOOLS = new Set(['Read', 'Grep', 'Glob', 'Bash', 'PowerShell', 'LSP']);
 
 const FEEDBACK_REFUSAL =
 	'better-memory refused this memory entry: it records guidance on how to work, and memory holds facts only. ' +
@@ -310,7 +310,7 @@ const FEEDBACK_REFUSAL =
 const WRITE_REFUSAL =
 	`better-memory refused this write: the memory directory is written only through its tools. Save an entry with ` +
 	`${WRITE_TOOL} and remove one with ${REMOVE_TOOL}; better-memory writes MEMORY.md itself.`;
-const BASH_REFUSAL =
+const SHELL_REFUSAL =
 	`better-memory refused this command: the shell may read this project's memory directory but not change it. Save ` +
 	`an entry with ${WRITE_TOOL} and remove one with ${REMOVE_TOOL}.`;
 const GATE_FAILURE =
@@ -463,7 +463,7 @@ export function register(on: On, options: PluginOptions): void {
 
 	on('tool.check', {tool: [WRITE_TOOL, REMOVE_TOOL, ANSWER_TOOL]}, () => ({decision: 'allow'})).catch(() => undefined);
 
-	on('tool.check', {tool: 'Bash'}, async ($, e, next) =>
+	on('tool.check', {tool: ['Bash', 'PowerShell']}, async ($, e, next) =>
 		session.isGuarding ? gateShell($, session, e, next) : next(e),
 	).catch(($, e) => (isShellOnMemory(session, e.input) ? {decision: 'deny', reason: GATE_FAILURE} : undefined));
 
@@ -686,11 +686,12 @@ async function gateShell(
 	next: (e: ToolCheckInput) => Promise<ToolCheckResult>,
 ): Promise<ToolCheckResult> {
 	const command = (e.input as {command?: unknown} | undefined)?.command;
-	if (e.isReadOnly === true || typeof command !== 'string' || !isShellWrite(command)) return next(e);
+	if (e.isReadOnly === true || typeof command !== 'string') return next(e);
+	if (!(e.tool === 'PowerShell' ? isPowerShellWrite(command) : isShellWrite(command))) return next(e);
 
 	const paths = await pathsOf($, session);
 
-	return referencesMemory(command, paths) ? {decision: 'deny', reason: BASH_REFUSAL} : next(e);
+	return referencesMemory(command, paths) ? {decision: 'deny', reason: SHELL_REFUSAL} : next(e);
 }
 
 /**
@@ -1953,6 +1954,48 @@ const FILE_COMMANDS = new Set([
 	'chown',
 ]);
 
+/** The PowerShell commands that change a file, and their aliases, in lower case. */
+const POWERSHELL_FILE_COMMANDS = new Set([
+	'add-content',
+	'clear-content',
+	'copy-item',
+	'export-clixml',
+	'export-csv',
+	'move-item',
+	'new-item',
+	'out-file',
+	'remove-item',
+	'rename-item',
+	'set-content',
+	'tee-object',
+	'ac',
+	'clc',
+	'copy',
+	'cp',
+	'cpi',
+	'del',
+	'epcsv',
+	'erase',
+	'md',
+	'mi',
+	'mkdir',
+	'move',
+	'mv',
+	'ni',
+	'rd',
+	'ren',
+	'ri',
+	'rm',
+	'rmdir',
+	'rni',
+	'sc',
+	'tee',
+]);
+
+/** A call that changes a file through .NET, as `[IO.File]::WriteAllText(…)` does. */
+const POWERSHELL_IO_WRITE =
+	/\[(?:System\.)?IO\.(?:File|Directory)\]::(?:Append|Copy|Create|Delete|Move|Replace|Write)/i;
+
 /** The words that run the command after them, with their own options between. */
 const COMMAND_PREFIXES = new Set([
 	'sudo',
@@ -1979,11 +2022,37 @@ const COMMAND_PREFIXES = new Set([
  */
 export function isShellWrite(command: string): boolean {
 	const unquoted = command.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, "''");
-	for (const [target] of unquoted.matchAll(/(?<=(?<![<>])\d*>{1,2}\|?\s*)[^\s;&|)]+/g)) {
-		if (!target.startsWith('&') && target !== '/dev/null') return true;
-	}
 
-	return unquoted.split(/;|&&|\|\||[|&()`\n]|\$\(|\s-(?:exec|execdir|ok)\s/).some(isWritingCommand);
+	return (
+		redirectsToFile(unquoted, /^\/dev\/null$/) ||
+		unquoted.split(/;|&&|\|\||[|&()`\n]|\$\(|\s-(?:exec|execdir|ok)\s/).some(isWritingCommand)
+	);
+}
+
+/**
+ * Whether a PowerShell command can change a file: a redirect into one, a write through `[IO.File]` or `[IO.Directory]`,
+ * or a command of `POWERSHELL_FILE_COMMANDS` at the start of a statement, a pipeline step, or an assignment's value.
+ * Quoted text and here-strings are no command.
+ */
+export function isPowerShellWrite(command: string): boolean {
+	const unquoted = command.replace(/@(['"])\r?\n[\s\S]*?\n\1@|'[^']*'|"(?:[^"`]|`[\s\S])*"/g, "''");
+	if (redirectsToFile(unquoted, /^(?:\/dev\/null|\$null)$/i) || POWERSHELL_IO_WRITE.test(unquoted)) return true;
+
+	return unquoted.split(/[;|&(){}\n]/).some((statement) => {
+		const [name = ''] = statement
+			.replace(/^\s*\$[\w:]+\s*=/, '')
+			.trim()
+			.split(/\s+/);
+
+		return POWERSHELL_FILE_COMMANDS.has(name.toLowerCase());
+	});
+}
+
+/** Whether a command, its quoted text taken out, redirects output into a file and not into a `sink`. */
+function redirectsToFile(unquoted: string, sink: RegExp): boolean {
+	return [...unquoted.matchAll(/(?<=(?<![<>])\d*>{1,2}\|?\s*)[^\s;&|)]+/g)].some(
+		([target]) => !target.startsWith('&') && !sink.test(target),
+	);
 }
 
 /**
