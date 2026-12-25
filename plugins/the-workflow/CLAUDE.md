@@ -1,12 +1,18 @@
 # the-workflow Plugin
 
-Agentic workflow mechanics that hold across every project: persistent project context (CLAUDE.md and `.claude/rules/`),
-structured context transfer across a boundary, and the user's corrections turned into that persistent context.
+Agentic workflow mechanics that hold across every project: persistent project context (CLAUDE.md, `.claude/rules/`,
+decision records, and the glossary), the work items an implementer picks up, structured context transfer across a
+boundary, and the user's corrections turned into that persistent context.
 
 ## Skills
 
 - **`claude-md`** — CLAUDE.md and `.claude/rules/` authoring: what loads when, layer routing, writing, trimming,
   diagnosis of an ignored rule
+- **`adr`** — the decision records and their index: what earns a record, its shape and identity, rewriting and deleting
+  it, pending implementation, and the index every session imports
+- **`glossary`** — the vocabulary contract: which terms earn an entry, and the wrong names each entry rules out
+- **`task-creation`** — what a written work item contains: the reader it targets, the verification behind every claim,
+  the location, the acceptance criteria, and the approval gate before anything is created
 - **`handoff`** — triage conversation context into a standalone transfer document. User-invoked only, via
   `/the-workflow:handoff`
 - **`debrief`** — harvest the user's corrections from session transcripts and write each durable lesson into the
@@ -24,6 +30,15 @@ structured context transfer across a boundary, and the user's corrections turned
 - The wording of instruction text belongs to `ai-helpers`' `prompt-engineering`, which `claude-md` declares as a hard
   `<prerequisite>`. `plugin.json` lists `ai-helpers` in `dependencies` for that prerequisite, so the dependency goes
   when the prerequisite goes ([ADR 1.3](/design-docs/adr/1.3-skill-dependencies.md))
+- **The DRAFT pipeline belongs to `the-blueprint`**, which lists this plugin in its `dependencies`: its `alignment`
+  writes ADRs and the glossary through `adr` and `glossary`, and its `tasks` writes descriptions and files items through
+  `task-creation`. The three skills work without the pipeline, so their text names a pipeline skill in prose, never as a
+  step to run
+- **`task-creation` owns work-item content, and the pipeline's `tasks` owns decomposition.** Never restate a sizing rule
+  in `task-creation` — name `tasks` and stop. A rule that lives in two files is a defect, not redundancy: the copies
+  drift apart under separate edits, and the reader obeys whichever one loaded
+- **No skill covers the mechanics of a particular tracker.** `task-creation` sends the agent to the tracker's own tools
+  for fields, links, and query syntax
 
 ## Conventions
 
@@ -32,6 +47,13 @@ structured context transfer across a boundary, and the user's corrections turned
 - Every environment claim — loading order, compaction behavior, size thresholds, rules discovery — is verified against
   the Claude Code docs before it ships. These move with the CLI, and a stale claim in a skill is obeyed rather than
   discounted
+
+**`adr`:**
+
+- The index template names the skill as `adr`, with no plugin prefix. Every project copies that line into its own index,
+  and a prefix there breaks when the skill moves to another plugin
+- Changing the `design-docs/adr/{N.M}-topic.md` path or the numbering touches `adr`, its two templates, and Phase 4 of
+  `the-blueprint`'s `alignment` together
 
 **`handoff`:**
 

@@ -1,7 +1,6 @@
 # the-blueprint Plugin
 
-Structured planning pipeline implementing the **DRAFT** methodology (Discovery → Research → Alignment → Frame → Tasks),
-plus the standalone planning skills the pipeline hands off to.
+Structured planning pipeline implementing the **DRAFT** methodology (Discovery → Research → Alignment → Frame → Tasks).
 
 ## Skills
 
@@ -9,19 +8,13 @@ Pipeline stages in order, each owning one artifact:
 
 - **`discovery`** — the brief
 - **`research`** — the research document, compiled by the lead from teammate findings
-- **`alignment`** — the alignment document and the glossary; hands each settled decision to `adr`
+- **`alignment`** — the alignment document; hands each settled decision to `adr` and each settled term to `glossary`
 - **`frame`** — the frame document
-- **`tasks`** — the task breakdown: sizing, dependencies, phase coverage, AFK/HITL, the tasks-document format
+- **`tasks`** — the task breakdown: sizing, dependencies, phase coverage, AFK/HITL, the tasks-document format; writes
+  the descriptions and files the items through `task-creation`
 
-Standalone, invocable outside the pipeline:
+Outside the stage order:
 
-- **`task-creation`** — what a written work item contains: the reader it targets, the verification behind every claim,
-  the location, the acceptance criteria, and the approval gate before anything is created; the pipeline's terminus
-  (`tasks` hands off to it) and a direct entry point
-- **`glossary`** — the vocabulary contract; read by `discovery`, written by `alignment`
-- **`adr`** — the decision records and their index: what earns a record, its shape and identity, rewriting and deleting
-  it, pending implementation, and the index every session imports; invoked by `alignment` and directly during
-  implementation
 - **`diagramming`** — cross-cutting; invoked alongside `alignment` or `frame`
 
 ## Agents
@@ -33,28 +26,21 @@ Standalone, invocable outside the pipeline:
 
 - **The artifact chain is path-coupled.** Every stage loads its predecessor from `design-docs/NN-name.{stage}.md`,
   checking conversation context before disk. Renaming the scheme in one skill breaks every downstream loader.
-- **`adr` owns the ADRs and the ADR index; `alignment` writes them only through it.** Alignment states no ADR rule of
-  its own — a local variant in alignment is the drift this split exists to prevent. `alignment` is the sole writer of
-  the glossary. ADRs, the index, and the glossary outlive the initiative and never move to `completed/`. Changing the
-  `design-docs/adr/{N.M}-topic.md` path or the numbering touches `adr`, its two templates, and `alignment`'s Phase 4
-  together.
-- **Persistence tiers differ by artifact.** `alignment`, `frame`, ADRs, and the ADR index always write to disk; brief,
-  research, and tasks are optional and may stay in conversation context — which is why every loader checks context
-  first.
+- **Persistence tiers differ by artifact.** `alignment` and `frame` always write to disk; brief, research, and tasks are
+  optional and may stay in conversation context — which is why every loader checks context first.
 - **User approval gates every stage transition.** A stage that advances on its own removes the correction point the
   pipeline exists to provide.
-- **One rule has one home across `tasks` and `task-creation`.** `task-creation` owns work-item content, `tasks` owns
-  decomposition. Never restate a content rule in `tasks` or a sizing rule in `task-creation` — name the owning skill and
-  stop. A rule that lives in two files is a defect, not redundancy: the copies drift apart under separate edits, and the
-  reader obeys whichever one loaded.
 
-## Conventions
+## Plugin Scope
 
-- **`adr` keeps ADRs living — rewritten in place and deleted once they stop holding — because an agent follows a
-  superseded ADR it can find.** Do not reintroduce statuses, supersession lines, amendment blocks, tombstones, or
-  proposals in the ADR directory ([ADR 1.10](/design-docs/adr/1.10-decision-record-lifecycle.md)).
-- **An ADR index line carries only number, title, and link** — the index is imported into every session, so every added
-  field is paid for in every session ([ADR 1.11](/design-docs/adr/1.11-decision-record-index.md)).
+- **`adr`, `glossary`, and `task-creation` belong to `the-workflow`**: this plugin holds the pipeline, and the three
+  also work without it. `alignment` and `tasks` invoke them as load-bearing steps, so `plugin.json` lists `the-workflow`
+  in `dependencies` ([ADR 1.3](/design-docs/adr/1.3-skill-dependencies.md)).
+- **Within the pipeline, only `alignment` writes ADRs, the ADR index, and the glossary, and only through `adr` and
+  `glossary`.** It states no rule of its own about them — a local variant drifts from the owning skill. ADRs, the index,
+  and the glossary outlive the initiative and never move to `completed/`.
+- **`tasks` owns decomposition, and `task-creation` owns work-item content.** Never restate a content rule in `tasks` —
+  name `task-creation` and stop.
 
 ## Critical Constraints
 

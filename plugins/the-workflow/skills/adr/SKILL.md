@@ -8,7 +8,7 @@ when_to_use: >-
   removed; whenever a task conflicts with an ADR; and whenever a file in `design-docs/adr/` or `design-docs/ADR.md` is
   touched. Also invoke on the symptoms: code contradicts an ADR, an agent proposes again an option an ADR rejected, a
   link points at a missing ADR, the work for a decision marked pending lands. Covers the record and its index;
-  choosing between options inside a planning initiative belongs to alignment, which hands each decision here.
+  choosing between options inside a DRAFT initiative belongs to alignment, which hands each decision here.
 compatibility: Uses Claude Code frontmatter beyond the Agent Skills spec (when_to_use)
 ---
 
@@ -153,5 +153,5 @@ A change that touches an ADR, or code an ADR governs, leaves the repository in t
 
 ## Related skills
 
-- **alignment** — settles decisions during a planning initiative and hands each one to this skill. This skill owns the
+- **alignment** — in the DRAFT pipeline, settles decisions and hands each one to this skill. This skill owns the
   ADR, its format, its number, and the index; alignment adds no rule of its own to them.

@@ -3,15 +3,15 @@ name: task-creation
 description: >-
   Write and review work items in an issue tracker: establish which reader the item is for, verify every claim it
   makes against the system, and give the implementer a location and acceptance criteria. Sizing and decomposition
-  belong to tasks.
+  are out of scope.
 when_to_use: >-
   Invoke whenever a work item is written, reviewed, or filed in an issue tracker — a bug, a feature, a story, a chore,
   a task breakdown being turned into tracked items, or an item drafted for an autonomous coding agent to pick up. Also
   invoke on the symptoms: an implementer asks a question the item should have answered, an agent edits the wrong
   files, a report cannot be reproduced, a description restates conventions the repository already states, a tracker
   field is about to be set to a guessed value. Covers what the item contains and the gate before it is created;
-  sizing, dependencies, and phase coverage belong to tasks, and field discovery, link types, and query syntax to the
-  tracker's own tools.
+  in a DRAFT initiative, sizing, dependencies, and phase coverage belong to the tasks skill. Field discovery, link
+  types, and query syntax come from the tracker's own tools.
 compatibility: Uses Claude Code frontmatter beyond the Agent Skills spec (when_to_use)
 ---
 
@@ -38,8 +38,8 @@ that the item is complete, which is what the approval gate is for.
 - **The human implementer is the default reader.** Write for a person picking the item up later, including when the
   assignment is unknown.
 - **Select the agent reader only on a signal that the work goes to an agent** — an explicit assignment to a coding
-  agent, an AFK classification in a task breakdown, or a queue an agent drains. Absent one of those, the reader is the
-  human implementer. The AFK and HITL classification itself belongs to `tasks`.
+  agent, a task breakdown that marks the task AFK (an agent does it alone), or a queue an agent drains. Absent one of
+  those, the reader is the human implementer. The breakdown decides who does the task, never this skill.
 - **The readers differ on volume, never on truth.** Nothing in the reader decision licenses an unverified claim for
   either one.
 

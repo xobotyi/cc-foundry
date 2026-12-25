@@ -50,7 +50,7 @@ the directional flows between them:
 ```
 
 Add it only when multiple contexts genuinely exist and the cross-talk is not obvious from the names. It is prose, not a
-table, and it complements — does not replace — a context-map _diagram_ (see the `diagramming` skill).
+table, and it complements — does not replace — a context-map _diagram_.
 
 ## Selecting Terms — the trap test
 
@@ -65,7 +65,7 @@ domain documentation.
   `gerrit-events-consumer`").
 - Library or SDK terms that bleed into local code with a different meaning (third-party `Job` vs project `Task`).
 - Words used for two distinct concepts in the same discussion (live overload).
-- Discovery or alignment artifacts (when invoked inside the DRAFT pipeline).
+- Planning documents: the term ambiguities a brief flags, the terms an alignment document uses.
 - Postmortems or incident reports mentioning "we thought X meant Y" or "the rename caused…".
 
 "Find every entity, event, and value object" reliably produces overcollection — most candidates won't pass the trap test
@@ -215,7 +215,7 @@ Maintenance is event-driven, not scheduled:
 
 - **Naming mistake — yours, the model's, or a reviewer's:** add or update the term immediately. The mistake is both the
   trigger and the source of the `Avoid` rationale — write down which name was reached for, and why it's wrong.
-- **New domain concept emerges:** add during discovery or alignment, but only if it passes the trap test.
+- **New domain concept emerges:** add it once its meaning is settled, but only if it passes the trap test.
 - **Meaning shifts:** update the definition in place. Don't keep a changelog — the glossary is current truth.
 - **Term renamed but legacy code still uses the old name:** keep the entry; add
   `**Deprecated:** prefer [NewName] — [one-phrase reason]` at the top of the definition. Delete the entry once the
@@ -290,12 +290,3 @@ separate queue when it's the same tube).
 
 Notice what is **not** in this fragment: `MultiClient`, `EventSampler`, `BeanstalkJobDelay`, `Workbench`. They are
 config or implementation details documented in code and have no plausible-wrong name. They fail the trap test.
-
-## Related Skills
-
-- **discovery** — loads this glossary at the start so questions are framed in the project's language; surfaces term
-  conflicts in Phase 1 and lists flagged ambiguities in the brief. Discovery never updates the glossary itself.
-- **alignment** — creates this glossary on the first iteration (when none exists); updates it on subsequent iterations
-  to resolve ambiguities discovery flagged and add new entries that pass the trap test. Glossary maintenance happens
-  here, not in discovery.
-- **diagramming** — domain models and context maps complement the glossary visually.

@@ -21,7 +21,7 @@ requests that maintainers see. It does not cover:
 
 - Code generation or implementation (the-coder and the language plugins)
 - Commit message formatting (git-commit's domain)
-- Internal issue tracking (the-blueprint's domain)
+- Internal issue tracking (the-workflow's domain, in `task-creation`)
 - Maintaining your own OSS projects (out of scope)
 
 ## Conventions
