@@ -194,9 +194,9 @@ Created: authentication flow diagram (7 nodes, 7 edges). Embedded inline in the 
 
 </examples>
 
-## Integration with Blueprint Skills
+## Use in the DRAFT Pipeline
 
-Diagrams are a design-phase artifact. They compose naturally with the blueprint pipeline:
+Diagrams are a design-phase artifact. They compose naturally with the DRAFT pipeline:
 
 - During `alignment` — create diagrams to illustrate the problem space, compare solution options visually
 - During `frame` — create architecture diagrams showing component relationships, data flow, deployment topology

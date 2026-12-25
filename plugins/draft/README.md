@@ -1,6 +1,6 @@
 <div align="center">
 
-# the-blueprint
+# draft
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](https://code.claude.com/docs/en/plugins)
@@ -42,7 +42,7 @@ mistakes no one asked for.
 
 ## The Solution
 
-the-blueprint implements the **DRAFT** methodology (Discovery → Research → Alignment → Frame → Tasks) — a pipeline that
+The plugin implements the **DRAFT** methodology (Discovery → Research → Alignment → Frame → Tasks) — a pipeline that
 produces artifacts consumable by both humans and agents. DRAFT separates intent gathering from objective investigation,
 surfaces codebase patterns for human correction before implementation, and enforces vertical slice planning.
 
@@ -62,10 +62,10 @@ files the approved items when a tracker is connected.
 ## Installation
 
 ```text
-/plugin install the-blueprint --marketplace xobotyi/cc-foundry
+/plugin install draft --marketplace xobotyi/cc-foundry
 ```
 
-Installing the-blueprint also installs `the-workflow` for the skills that alignment and tasks invoke, and `ai-helpers`,
+Installing `draft` also installs `the-workflow` for the skills that alignment and tasks invoke, and `ai-helpers`,
 which the-workflow needs.
 
 ### Optional: enable agent teams for parallel research

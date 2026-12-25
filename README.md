@@ -31,7 +31,7 @@ Install what matches your work. Each command adds the marketplace the first time
 - **You write code** — `the-coder` for the workflow, `git-commit` for the history, `skill-enforcer` so the skills load
   when the work calls for them, and your language: `golang`, `javascript`, `php`, `python`, or `rust`.
 - **You build prompts, skills, agents, or output styles** — `ai-helpers`.
-- **You plan work before anyone builds it** — `the-blueprint`.
+- **You plan work before anyone builds it** — `draft`.
 - **Your sessions run long or unattended** — `wall-clock` for the time, `the-statusline` for context and rate limits,
   and `the-workflow` for handoffs between sessions.
 
@@ -89,11 +89,11 @@ smallest units it judges to keep the tree working, orders them, and audits every
 against the staged diff, so a body that narrates the code gets cut before it is committed.
 [Read more](plugins/git-commit/)
 
-### the-blueprint
+### draft
 
 Planning comes out too shallow or too detailed. The DRAFT pipeline (Discovery → Research → Alignment → Frame → Tasks)
 moves an idea through approval gates to sized work items, and `diagramming` draws what the plan has to show. It installs
-`the-workflow`, which records the decisions and terms the pipeline settles. [Read more](plugins/the-blueprint/)
+`the-workflow`, which records the decisions and terms the pipeline settles. [Read more](plugins/draft/)
 
 ### the-workflow
 

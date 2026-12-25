@@ -10,6 +10,7 @@
 	"forceRemoveDeletedPlugins": true,
 	"renames": {
 		"skill-reminder": "skill-enforcer",
+		"the-blueprint": "draft",
 		"the-crucible": null,
 		"the-kensai": null
 	},
@@ -33,8 +34,8 @@
 			"tags": ["git", "workflow", "automation"]
 		},
 		{
-			"name": "the-blueprint",
-			"source": "./plugins/the-blueprint",
+			"name": "draft",
+			"source": "./plugins/draft",
 			"category": "productivity",
 			"tags": ["planning", "management", "workflow"]
 		},
