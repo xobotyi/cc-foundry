@@ -42,6 +42,7 @@ Released November 2024. The release that makes one source tree runnable in place
 
 - **A `paths` alias is never rewritten.** `import * as u from "@/utilities.ts"` under `rewriteRelativeImportExtensions`
   emits unchanged and fails at runtime. Only `./` and `../` specifiers are rewritten.
-- **A dynamic `import()` with a computed specifier is never rewritten** — the value is not known at emit time.
+- **With `rewriteRelativeImportExtensions`, a computed `import()` specifier is rewritten at runtime.** `tsc` wraps it in
+  an emitted helper, which changes only a relative path.
 - **The TypedArray change surfaces through `@types/node`.** A `Buffer` that stops being assignable to `Uint8Array` is
   usually an out-of-date `@types/node`, not a defect in the code.

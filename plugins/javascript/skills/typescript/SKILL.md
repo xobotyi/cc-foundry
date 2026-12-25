@@ -99,9 +99,10 @@ Every rule here follows from that.
   resolution is the strictest host; satisfying it satisfies the bundlers.
 - **`moduleResolution: "bundler"` is infectious.** It accepts `export * from "./utils"`, and the emitted JavaScript then
   fails in Node.js with `ERR_MODULE_NOT_FOUND`. Never publish from it unless the declarations are bundled too.
-- **A relative specifier carries the output extension**, so `./math.js` resolves to `math.ts`. Writing `./math.ts`
-  requires `allowImportingTsExtensions`, which requires one of `noEmit`, `emitDeclarationOnly`, or
-  `rewriteRelativeImportExtensions` (`TS5096`).
+- **A relative specifier names the file that the host loads.** Where Node.js runs the output of `tsc`, that is the
+  output file: `./math.js` resolves to `math.ts`. Where the runtime runs the `.ts` files, it is the source file:
+  `./math.ts`. The compiler accepts `./math.ts` with `rewriteRelativeImportExtensions`, or with
+  `allowImportingTsExtensions` together with `noEmit` or `emitDeclarationOnly` (`TS5096`).
 - **`import type` and `export type` for every type-only binding.** `verbatimModuleSyntax` makes this mandatory and
   removes the guesswork of import elision.
 - **`paths` entries carry their own prefix.** `baseUrl` is gone from 6.0.
