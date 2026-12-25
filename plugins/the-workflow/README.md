@@ -175,8 +175,7 @@ The argument sets the scope:
 The short form `/debrief` works too, unless another skill or command already uses the name.
 
 A wide scope can turn up hundreds of candidates. The agent then reads a one-line index of all of them first and opens in
-full only the ones that can hold a lesson, so a run over every repository and the whole retained history still fits in
-one session.
+full only the ones that can hold a lesson. Above 2,000 candidates it asks you for a narrower window.
 
 Before it proposes a rule, the skill reads the target file end to end, because the usual case is a rule that already
 says the same thing in other words. Each correction also names the instruction files that were loaded when the user made
