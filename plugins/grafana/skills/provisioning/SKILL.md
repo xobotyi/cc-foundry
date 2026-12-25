@@ -335,8 +335,8 @@ When **reviewing** provisioning configuration:
 The **alerting** skill (sibling) governs _what_ alerting resources should contain and _how_ they behave at runtime
 (state lifecycle, routing, templates). This skill governs _how to deliver_ those resources to Grafana.
 
-The **dashboards** skill (sibling) governs panel composition and dashboard design. This skill governs how dashboards are
-written to disk, pushed to Grafana, and version-controlled.
+The **dashboards** skill (sibling) governs panel configuration and the dashboard JSON; **dataviz** governs dashboard
+design. This skill governs how dashboards are written to disk, pushed to Grafana, and version-controlled.
 
 The **promql**, **metricsql**, and **logsql** skills cover query expressions inside provisioned resources for
 Prometheus, VictoriaMetrics, and VictoriaLogs. This skill does not.

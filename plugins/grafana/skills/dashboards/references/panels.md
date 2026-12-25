@@ -1,55 +1,16 @@
 # Panels and Visualizations
 
-Catalog of built-in Grafana panel types with selection guidance, panel editor layout, and library panel mechanics.
+Catalog of built-in Grafana panel types with their `type` IDs, panel editor layout, and library panel mechanics. The
+**dataviz** skill owns the choice between them.
 
 ## Contents
 
-- [Choosing a visualization](#choosing-a-visualization)
 - [Visualization catalog](#visualization-catalog)
 - [Panel editor structure](#panel-editor-structure)
 - [Library panels](#library-panels)
 - [Panel inspector](#panel-inspector)
 
 ---
-
-## Choosing a visualization
-
-Match data shape to panel type. Grafana suggests visualizations from query output shape — a starting point, not the
-answer.
-
-| If the data is...                                  | Pick                                         |
-| -------------------------------------------------- | -------------------------------------------- |
-| Time-stamped numeric series                        | **Time series** (default, supports alerts)   |
-| Categorical numeric (one value per category)       | **Bar chart**                                |
-| Distribution of values                             | **Histogram** or **Heatmap**                 |
-| Discrete state changes over time                   | **State timeline**                           |
-| Periodic state snapshots                           | **Status history**                           |
-| One headline number with optional sparkline        | **Stat**                                     |
-| One value vs. min/max (radial)                     | **Gauge**                                    |
-| One value vs. min/max (linear)                     | **Bar gauge**                                |
-| Proportional parts of a whole                      | **Pie chart**                                |
-| Tabular numeric/string rows                        | **Table**                                    |
-| Sequential numeric x that is not time              | **Trend**                                    |
-| Arbitrary x/y scatter                              | **XY chart**                                 |
-| OHLC financial data                                | **Candlestick**                              |
-| Logs                                               | **Logs**                                     |
-| Traces                                             | **Traces**                                   |
-| Profiling stacks                                   | **Flame graph**                              |
-| Geospatial points/polygons                         | **Geomap**                                   |
-| Directed graph / nodes and edges                   | **Node graph**                               |
-| Free-form canvas with placed elements              | **Canvas**                                   |
-| Markdown / HTML / RSS / link list / annotation log | **Text**, **News**, **Dashboard list**, etc. |
-
-Heuristics:
-
-- Default to **Time series** for time-stamped data; switch only with a specific reason (categorical x, state changes,
-  headline number).
-- **Stat** with **sparkline** instead of small time-series for glance-only summaries.
-- Prefer **Bar gauge** over **Gauge** when comparing multiple values; gauges scale poorly past 2–3 metrics.
-- **Heatmap** for distribution-over-time (latency by bucket per minute); **Histogram** for distribution at a single
-  point in time.
-- **Table** with **sparkline** cell type for "row per entity, trend in last column" (via **Time series to table**).
-- **Pie chart** only when the proportion is the point and segment count is small (≤ 7). For ranking, use **Bar chart**.
 
 ## Visualization catalog
 
