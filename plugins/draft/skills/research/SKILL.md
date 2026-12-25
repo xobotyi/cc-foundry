@@ -58,8 +58,8 @@ Agent teams: !`echo ${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-disabled}`
      investigation question, rewritten through the same neutrality rules as any other.
 4. Self-check questions against the bias validation gate.
 5. For each scope cluster, create a task via TaskCreate using the task description format below, then spawn one teammate
-   via Agent with `subagent_type: "codebase-researcher"`, `name: "researcher-{scope-slug}"`, and an intent-free spawn
-   prompt (see Spawn Prompt below).
+   via Agent with `subagent_type: "draft:codebase-researcher"`, `name: "researcher-{scope-slug}"`, and an intent-free
+   spawn prompt (see Spawn Prompt below).
    - The `name` is what makes the spawn a teammate, and it is the address other agents use to message it. There is no
      team to create — the session owns one team — and `team_name` is ignored.
    - Task descriptions contain only questions and scope boundaries. Never the brief, ticket, or intent.
