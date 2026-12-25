@@ -136,7 +136,8 @@ Display pipeline order:
 - **`Absolute`** when threshold values are real-domain numbers. **`Percentage`** only when comparing to dynamic
   `min`/`max`.
 - **On time-series-like panels**, set `Show thresholds` explicitly (`As lines`, `As filled regions`) — default is `Off`.
-- Table panels apply threshold colors only when cell display mode is `Color text` or `Color background`.
+- **In a Table panel, the cell type decides whether threshold colors show.** `Colored text`, `Colored background`, and
+  `Gauge` cells show them, and an `Auto` cell does not.
 
 ### Value mappings rules
 
