@@ -73,8 +73,9 @@ The decisions about how the skills are written live in [`design-docs/adr/`](desi
 
 Claude writes code before it reads what exists: it guesses at APIs, skips tests, and multiplies abstractions. The
 `coding` skill enforces a discovery-first workflow (discover, plan, implement, verify), and the `software-engineer`
-output style carries the peer-engineering register and the skill queue. Every language plugin runs on top of it.
-[Read more](plugins/the-coder/)
+output style carries the peer-engineering register and the skill queue. To hand work over instead, the
+`engineering-manager` style delegates the code to a coder agent and has a separate verifier check the result against
+your request. Every language plugin runs on top of the `coding` skill. [Read more](plugins/the-coder/)
 
 ### skill-enforcer
 
