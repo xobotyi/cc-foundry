@@ -161,8 +161,8 @@ summarization over a fixed set of documents.
     vp run cli docs-fetch <path-to-inventory.json>
     ```
 
-    URLs ending in `.md`/`.mdx` fetch as raw markdown. Others convert from HTML. Full CLI docs:
-    [src/CLAUDE.md](/src/CLAUDE.md)
+    HTML converts to markdown, other text and JSON stay unconverted, and every saved file starts with YAML frontmatter.
+    Full CLI docs: [src/CLAUDE.md](/src/CLAUDE.md)
 
 ## Phase 3: Write
 

@@ -106,9 +106,11 @@ vp run cli docs-fetch <inventory-path> [--dirty]
 
 **Behavior:**
 
-- URL ending in `.md` or `.mdx` — saved as raw markdown
-- Any other URL — HTML fetched, extracted with Readability, converted to markdown; if extraction fails the page is saved
-  as `.html` instead
+- The `Content-Type` of the response decides the processing, not the URL
+- HTML — extracted with Readability and converted to markdown; if extraction fails the page is saved as `.html` instead
+- Any other `text/*` — the body unconverted, with the extension of the URL path, or `.txt` when the path has none
+- `application/json` — the body unconverted, as `.json`
+- Any other type, such as PDF — reported and skipped
 - Every saved file gets YAML frontmatter with `url` and `fetchedAt`
 - `lastFetched` in the inventory file is rewritten after the run
 
