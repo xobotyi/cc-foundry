@@ -11,7 +11,7 @@ when_to_use: >-
   files, a report cannot be reproduced, a description restates conventions the repository already states, a tracker
   field is about to be set to a guessed value. Covers what the item contains and the gate before it is created;
   sizing, dependencies, and phase coverage belong to tasks, and field discovery, link types, and query syntax to the
-  tracker's own skill — youtrack for YouTrack.
+  tracker's own tools.
 compatibility: Uses Claude Code frontmatter beyond the Agent Skills spec (when_to_use)
 ---
 
@@ -223,7 +223,7 @@ reports than missing information does.
 - **Confirm the tracker and the project before drafting.** Where more than one tracker is reachable, ask the user rather
   than inferring.
 - **Discover the fields, their types, and their allowed values; never guess a name or a value.** They differ per tracker
-  and per project. Discovery mechanics belong to the tracker's own skill — `youtrack` for YouTrack.
+  and per project. Read them through the tracker's own tools.
 - **Set only the fields the project uses.** Invented metadata does not survive creation.
 - **Give routing fields the care the description gets.** Misrouting is the largest measured latency cost in this domain,
   larger than anything description quality controls. Component, area, and owner decide who ever sees the item.

@@ -22,10 +22,6 @@ Standalone, invocable outside the pipeline:
 - **`adr`** — the decision records and their index: what earns a record, its shape and identity, rewriting and deleting
   it, pending implementation, and the index every session imports; invoked by `alignment` and directly during
   implementation
-- **`youtrack`** — YouTrack behavior: what a project configures, what a write changes besides the field it names, and
-  which failures report success. Carries no tool inventory and no endpoint reference — the MCP server documents its own
-  tools and JetBrains documents its own API; both drift. Depth routed to `references/` for the query and command
-  languages only
 - **`diagramming`** — cross-cutting; invoked alongside `alignment` or `frame`
 
 ## Agents
@@ -47,10 +43,10 @@ Standalone, invocable outside the pipeline:
   first.
 - **User approval gates every stage transition.** A stage that advances on its own removes the correction point the
   pipeline exists to provide.
-- **One rule has one home across `tasks`, `task-creation`, and `youtrack`.** `task-creation` owns work-item content,
-  `tasks` owns decomposition, `youtrack` owns tracker mechanics. Never restate a content rule in `tasks`, a sizing rule
-  in `task-creation`, or a YouTrack mechanic in either — name the owning skill and stop. A rule that lives in two files
-  is a defect, not redundancy: the copies drift apart under separate edits, and the reader obeys whichever one loaded.
+- **One rule has one home across `tasks` and `task-creation`.** `task-creation` owns work-item content, `tasks` owns
+  decomposition. Never restate a content rule in `tasks` or a sizing rule in `task-creation` — name the owning skill and
+  stop. A rule that lives in two files is a defect, not redundancy: the copies drift apart under separate edits, and the
+  reader obeys whichever one loaded.
 
 ## Conventions
 

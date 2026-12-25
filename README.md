@@ -93,8 +93,8 @@ against the staged diff, so a body that narrates the code gets cut before it is 
 
 Planning comes out too shallow or too detailed. The DRAFT pipeline (Discovery → Research → Alignment → Frame → Tasks)
 moves an idea through approval gates to sized work items. Standalone skills cover tracker items (`task-creation`),
-shared vocabulary (`glossary`), living decision records (`adr`), YouTrack behavior (`youtrack`), and diagrams
-(`diagramming`). [Read more](plugins/the-blueprint/)
+shared vocabulary (`glossary`), living decision records (`adr`), and diagrams (`diagramming`).
+[Read more](plugins/the-blueprint/)
 
 ### the-workflow
 
