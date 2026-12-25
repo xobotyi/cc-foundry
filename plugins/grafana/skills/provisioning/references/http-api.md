@@ -44,8 +44,10 @@ the per-endpoint Required Permissions tables in upstream docs).
 
 ## Dashboard API
 
-New API: `dashboard.grafana.app/v1`. Namespace is `default` for single-org Grafana, or `stack-<id>` / `org-<id>` for
-multi-stack/multi-org setups.
+New API: `dashboard.grafana.app/v1` for the classic model, `dashboard.grafana.app/v2` for dashboards v2 (dynamic
+dashboards). The paths below use `v1`. Grafana 13.0 and later serve both versions. Grafana 12 has only beta and alpha
+versions; `GET /apis/dashboard.grafana.app` lists the versions that an instance serves. Namespace is `default` for
+single-org Grafana, or `stack-<id>` / `org-<id>` for multi-stack/multi-org setups.
 
 ### Create
 
@@ -66,8 +68,8 @@ Body:
   "spec": {
     "title": "Example Dashboard",
     "schemaVersion": 41,
-    "panels": [...],
-    "templating": {"list": [...]},
+    "panels": [],
+    "templating": {"list": []},
     "time": {"from": "now-6h", "to": "now"}
   }
 }
@@ -368,7 +370,7 @@ This produces a file you can later apply via file provisioning on a fresh instan
 
 ## Common pitfalls
 
-- Calling `/api/dashboards/db` (legacy) when `/apis/dashboard.grafana.app/v1/...` is required for v2 dashboards
+- Sending a v2 dashboard to `/api/dashboards/db` or to a `v1` path — the version in the path must match the schema
 - Forgetting legacy dashboard `uid` is `metadata.name` in the new API
 - Round-tripping alerting JSON between `/api/v1/provisioning` and file provisioning — formats differ; use `/export`
   endpoints when going to files

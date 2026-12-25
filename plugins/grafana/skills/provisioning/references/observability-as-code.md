@@ -187,7 +187,8 @@ Grizzly → `grafanactl` was a 1:1 conceptual mapping. `grafanactl` → `gcx` is
 
 ### Legacy `/api/dashboards/db` → new `/apis/`
 
-1. Replace `POST /api/dashboards/db` with `POST /apis/dashboard.grafana.app/v1/namespaces/<ns>/dashboards`
+1. Replace `POST /api/dashboards/db` with `POST /apis/dashboard.grafana.app/v1/namespaces/<ns>/dashboards` (`v1beta1` on
+   Grafana 12)
 2. The dashboard's legacy `uid` becomes `metadata.name`
 3. Top-level `folderUid` becomes `metadata.annotations["grafana.app/folder"]`
 4. Top-level `overwrite: true` becomes a PUT (idempotent upsert) instead of POST
