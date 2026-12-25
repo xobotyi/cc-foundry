@@ -112,6 +112,11 @@ opinion.
 Investigation runs in waves: dispatch, wait for all findings, decide whether new scopes or follow-up questions emerged,
 dispatch another wave if needed. The lead is sole author of the research document — no teammate writes files.
 
+Teammates can read every project file, so the lead moves a brief that is already in the project to a new directory
+outside it before the first wave, and moves it back after the last one. It tells you both paths, and it never overwrites
+a file at the original path. If a session ends in between, move the file back yourself, unless a new file is at the
+original path.
+
 **Use when:** A brief has been produced (from `discovery` or otherwise) and you need objective codebase findings before
 making design decisions. Requires the agent teams experimental flag (see Installation).
 

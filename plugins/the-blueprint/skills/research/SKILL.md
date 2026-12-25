@@ -38,6 +38,13 @@ Agent teams: !`echo ${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-disabled}`
      context — the skill works from context.
    - If no brief exists in conversation or on disk, ask the user whether to run discovery first.
 
+3. Take the brief out of the project before the first wave, because teammates can read every project file. Check
+   `design-docs/` and the project root for copies of the brief, also after a discovery handoff. If you read the brief
+   from another file in the project, include that file.
+   - Move each such file into its own new, empty directory outside the project. Tell the user the old and the new path
+     of each.
+   - If you cannot move one, stop and tell the user.
+
 ## Process
 
 ### Phase 1 — Plan and Dispatch
@@ -91,7 +98,10 @@ applies.
     - Preserve concrete file paths, function names, and line references from teammate findings.
     - Flag contradictions or gaps explicitly.
     - Do not inject opinions, recommendations, or solution ideas.
-11. If the brief was not yet written to disk (discovery handoff flow), write it now as `design-docs/NN-name.brief.md`.
+11. Put the brief back.
+    - Move each file that you moved back to its original path. Never overwrite a file at that path. If a move back is
+      not possible, leave the file where it is, and tell the user both paths.
+    - If the brief was never a file, write it now as `design-docs/NN-name.brief.md`.
 12. Present the compiled research.md to the user for review.
 
 ### Phase 4 — Shutdown
@@ -256,9 +266,10 @@ removing this change what the teammate looks for?_ If yes, it's intent. If no, i
 
 ## Rules
 
-- **Write the brief to disk only in Phase 3, after all waves complete.** Teammates have Read/Grep/Glob and can encounter
-  any file in the project. The brief contains intent — if it exists on disk during investigation, the information
-  barrier is broken.
+- **Keep the brief out of the project until all waves complete.** Teammates have Read/Grep/Glob and can encounter any
+  file in the project. The brief contains intent — if it is in the project during investigation, the information barrier
+  is broken. If the research stops early, shut down the teammates of this research first. Then move back each file that
+  you moved, as step 11 says, and write no new one.
 - **Task descriptions contain only questions and scope boundaries** — teammates never see the brief.
 - **Spawn prompts carry context, never intent.** The `prompt` parameter on Agent is visible to the teammate. Project,
   scope area, role are fine. Goals, problems being solved, desired outcomes, or any framing that suggests a direction

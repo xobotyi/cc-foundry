@@ -63,8 +63,9 @@ Standalone, invocable outside the pipeline:
 ## Critical Constraints
 
 - **The information barrier is the load-bearing invariant.** Research teammates never see the brief, the ticket, or user
-  intent — spawn prompts and task descriptions carry questions and scope only, and the brief reaches disk only in
-  `research` Phase 3 after every wave completes. It is enforced across `discovery`, `research`, and the
+  intent — spawn prompts and task descriptions carry questions and scope only, and no brief is in the project while a
+  wave runs: `discovery` hands the brief over in context, and `research` moves an existing brief file out of the project
+  before the first wave and restores it in Phase 3. It is enforced across `discovery`, `research`, and the
   `codebase-researcher` agent; changing one without the others opens it.
 - **`research` requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` and an interactive session.** Its preflight stops the
   skill when the flag is missing. Under `claude -p` a named spawn degrades to an ordinary subagent, so findings return
