@@ -21,10 +21,11 @@ the embedded `timepicker`, `templating`, and `annotations` blocks.
 ## Schema versions
 
 - **Classic model** — non-Kubernetes resource; default before Grafana v13.0. Used for export/import and the grafana.com
-  gallery. Identified by integer `schemaVersion` (incremented on schema-changing Grafana upgrades).
+  gallery. Identified by integer `schemaVersion` (incremented on schema-changing Grafana upgrades). The Kubernetes-style
+  API also takes it, as the `spec` of `apiVersion: dashboard.grafana.app/v1`.
 - **V2 Resource model** — Kubernetes-style resource introduced for Observability as Code. Supports advanced layouts,
   conditional rendering, tabs/rows as first-class kinds, and `AdhocVariable`-style filter/group-by elements. Identified
-  by `apiVersion: dashboard.grafana.app/v2beta1`, `kind: Dashboard`, `spec:`/`metadata:` blocks.
+  by `apiVersion: dashboard.grafana.app/v2` (Grafana 13.0 and later), `kind: Dashboard`, `spec:`/`metadata:` blocks.
 - Observability as Code works with both versions but is fully compatible with V2.
 - Classic-model dashboards can export to either Classic or V2.
 
@@ -200,13 +201,13 @@ Each entry is a variable definition. Common fields:
 ```
 
 - **`type`** — `query`, `custom`, `textbox`, `constant`, `datasource`, `interval`, `adhoc` (Filters / Filter and Group
-  by), `system` (built-in `__auto_interval_*` etc.), `groupby` (V2).
+  by), `system` (built-in `__auto_interval_*` etc.), `groupby`.
 - **`refresh`** — `0` never (only at save), `1` on dashboard load, `2` on time-range change. Use `2` only when the
   variable query depends on time.
 - **`sort`** — `0` disabled, `1` alphabetical asc, `2` alphabetical desc, `3` numerical asc, `4` numerical desc, `5`
   alphabetical case-insensitive asc, `6` alphabetical case-insensitive desc.
 - **`hide`** — `0` name + value, `1` value only, `2` hidden.
-- **`skipUrlSync`** — `true` omits the value from URL as `var-<name>=...`. Constants default to `true`.
+- **`skipUrlSync`** — `true` omits the value from URL as `var-<name>=...`. Set it for a constant.
 - **`allValue`** — replacement string for "All"; blank concatenates all values.
 - **Full variable type catalogue and configuration:** see `variables.md`.
 
@@ -259,9 +260,13 @@ Dashboard-level links shown above the dashboard (or in the controls menu when `s
 
 ## V2 Resource model
 
-V2 uses a Kubernetes-style envelope (`apiVersion: dashboard.grafana.app/v2beta1`, `kind: Dashboard`, `metadata`/`spec`).
-Full schema published as Swagger at `https://play.grafana.org/swagger?api=dashboard.grafana.app-v2beta1`; sub-page
-references in this section point at the v12.1 documentation set (most recent fully-published copy).
+V2 uses a Kubernetes-style envelope (`apiVersion: dashboard.grafana.app/v2`, `kind: Dashboard`, `metadata`/`spec`). This
+section describes `v2` as Grafana 13.0 defines it, with the fields that a dashboard usually needs. For the full schema,
+read `apps/dashboard/kinds/v2/dashboard_spec.cue` in the `grafana/grafana` repository at the tag of the release, or
+`/swagger?api=dashboard.grafana.app-v2` on a running instance.
+
+Grafana 12 serves only the older versions `v2beta1` and `v2alpha1`, whose shapes differ from this section. Take their
+shapes from the CUE file of that version at the tag of the release.
 
 ### `spec` top-level fields
 
@@ -288,12 +293,12 @@ references in this section point at the v12.1 documentation set (most recent ful
     "timezone": "browser",
     "to": "now"
   },
-  "title": "",
+  "title": "Service overview",
   "variables": []
 }
 ```
 
-Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
+Top-level `spec` fields:
 
 - **`annotations`** — array of `AnnotationQuery` kinds. See [Annotations](#annotations-v2).
 - **`cursorSync`** — `Off` (default), `Crosshair`, or `Tooltip`. Replaces Classic `graphTooltip` (`0`/`1`/`2`).
@@ -308,13 +313,13 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
 - **`tags`** — tag strings.
 - **`timeSettings`** — time settings. Fields: `autoRefresh`, `autoRefreshIntervals`, `fiscalYearStartMonth` (0-based;
   `0` = January), `from`, `hideTimepicker`, `timezone`, `to`.
-- **`title`** — dashboard title.
+- **`title`** — dashboard title. `description?` is a separate field.
 - **`variables`** — configured template variables. See [Variable kinds](#variable-kinds).
 
 ### Layout kinds
 
-`GridLayout` — absolute placement. Items are `GridLayoutItem` (single panel placement, possibly repeated) or
-`GridLayoutRow` (collapsible row holding nested items):
+`GridLayout` — absolute placement. Each item is a `GridLayoutItem` (single panel placement, possibly repeated). It has
+no row item; use `RowsLayout` for collapsible rows.
 
 ```json
 {
@@ -324,19 +329,10 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
       {
         "kind": "GridLayoutItem",
         "spec": {
-          "element": {},
-          "height": 0,
-          "width": 0,
+          "element": { "kind": "ElementReference", "name": "panel-1" },
+          "height": 8,
+          "width": 12,
           "x": 0,
-          "y": 0
-        }
-      },
-      {
-        "kind": "GridLayoutRow",
-        "spec": {
-          "collapsed": false,
-          "elements": [],
-          "title": "",
           "y": 0
         }
       }
@@ -348,20 +344,11 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
 `GridLayoutItemSpec` fields:
 
 - **`x`**, **`y`** — integer position on the dashboard grid.
-- **`width`**, **`height`** — item size. (V2 layout-schema doc says "in pixels"; Classic uses 24-column × 30px grid
-  units. Treat V2's unit as authoritative per docs but verify against the live Grafana instance when porting Classic
-  dashboards.)
-- **`element`** — `ElementReference` pointing at a panel key in `dashboard.spec.elements`.
+- **`width`**, **`height`** — item size in the grid units of Classic `gridPos` (24 columns). Copy `w` and `h` unchanged
+  when you port a Classic dashboard.
+- **`element`** — `ElementReference`: `kind: "ElementReference"` and `name`, the panel key in `dashboard.spec.elements`.
 - **`repeat?`** — `RepeatOptions`. Fields: `mode: "variable"`, `value: <string>`, optional `direction: "h" | "v"`,
   optional `maxPerRow: <integer>`.
-
-`GridLayoutRowSpec` fields:
-
-- **`y`** — row position. Child elements' `y` is relative to the row's `y`.
-- **`collapsed`** — boolean.
-- **`title`** — row title.
-- **`elements`** — `GridLayoutItemKind` array.
-- **`repeat?`** — `RowRepeatOptions` with `mode: "variable"`, `value: <string>` (no direction or maxPerRow).
 
 `AutoGridLayout` — uniform-grid placement; columns and rows auto-sized:
 
@@ -371,7 +358,9 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
   "spec": {
     "columnWidthMode": "standard",
     "fillScreen": false,
-    "items": [{ "kind": "AutoGridLayoutItem", "spec": { "element": {} } }],
+    "items": [
+      { "kind": "AutoGridLayoutItem", "spec": { "element": { "kind": "ElementReference", "name": "panel-1" } } }
+    ],
     "maxColumnCount": 3,
     "rowHeightMode": "standard"
   }
@@ -404,7 +393,7 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
       {
         "kind": "RowsLayoutRow",
         "spec": {
-          "layout": { "kind": "GridLayout", "spec": {} },
+          "layout": { "kind": "GridLayout", "spec": { "items": [] } },
           "title": ""
         }
       }
@@ -416,12 +405,13 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
 `RowsLayoutRowSpec` fields:
 
 - **`title?`** — row title.
-- **`collapse`** — boolean.
+- **`collapse?`** — boolean.
 - **`hideHeader?`** — boolean; hides row header.
-- **`fullScreen?`** — boolean; row takes full screen.
+- **`fillScreen?`** — boolean; row takes full screen.
 - **`conditionalRendering?`** — `ConditionalRenderingGroupKind`.
 - **`repeat?`** — `RowRepeatOptions` (`mode: "variable"`, `value: <string>`).
 - **`layout`** — nested layout kind: `GridLayoutKind`, `RowsLayoutKind`, `AutoGridLayoutKind`, or `TabsLayoutKind`.
+- **`variables?`** — variable kinds that apply to this row only.
 
 `TabsLayout` — horizontal tabs; each tab carries its own nested layout:
 
@@ -433,7 +423,7 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
       {
         "kind": "TabsLayoutTab",
         "spec": {
-          "layout": { "kind": "GridLayout", "spec": {} },
+          "layout": { "kind": "GridLayout", "spec": { "items": [] } },
           "title": "New tab"
         }
       }
@@ -447,6 +437,8 @@ Top-level `spec` fields (per v12.1 Observability-as-Code schema-v2 reference):
 - **`title?`** — tab title.
 - **`layout`** — nested layout kind (any of the four).
 - **`conditionalRendering?`** — `ConditionalRenderingGroupKind`.
+- **`repeat?`** — `TabRepeatOptions` (`mode: "variable"`, `value: <string>`).
+- **`variables?`** — variable kinds that apply to this tab only.
 
 ### Conditional rendering
 
@@ -458,8 +450,8 @@ the element based on variables, data, or time-range size.
 - **`visibility`** — `show` or `hide`.
 - **`condition`** — `and` or `or` (combinator over `items`).
 - **`items`**:
-  - `ConditionalRenderingVariableKind` — spec fields `variable: <string>`, `operator: "equals" | "notEquals"`,
-    `value: <string>`.
+  - `ConditionalRenderingVariableKind` — spec fields `variable: <string>`, `operator: "equals" | "notEquals" |
+    "matches" | "notMatches"`, `value: <string>`.
   - `ConditionalRenderingDataKind` — spec field `value: <bool>` (data present / absent).
   - `ConditionalRenderingTimeRangeSizeKind` — spec field `value: <string>` (duration).
 
@@ -481,7 +473,12 @@ the element based on variables, data, or time-range size.
     "id": 0,
     "links": [],
     "title": "",
-    "vizConfig": { "kind": "", "spec": {} },
+    "vizConfig": {
+      "kind": "VizConfig",
+      "group": "timeseries",
+      "version": "",
+      "spec": { "options": {}, "fieldConfig": { "defaults": {}, "overrides": [] } }
+    },
     "transparent": false
   }
 }
@@ -489,13 +486,15 @@ the element based on variables, data, or time-range size.
 
 - **`data.kind: "QueryGroup"`** — wraps `queries` (`PanelQueryKind[]`), `transformations` (`TransformationKind[]`),
   `queryOptions` (`QueryOptionsSpec`).
-- **`PanelQueryKind.spec`** — `query` (`DataQueryKind { kind, spec }`) and optional `datasource` (`DataSourceRef`
-  `{ type, uid }`).
-- **`TransformationKind`** — `kind` is the transformation ID; `spec` is `DataTransformerConfig` (`id`, `disabled?`,
-  `filter?` (`MatcherConfig`), `topic?` (`series` | `annotations` | `alertStates`), `options`).
+- **`PanelQueryKind`** — `kind: "PanelQuery"`; `spec` holds `query` (`DataQueryKind`), `refId`, and `hidden`.
+- **`DataQueryKind`** — `kind: "DataQuery"`; `group` is the data source type, such as `prometheus`; `version` is `"v0"`
+  by default; `datasource?.name` is the UID of the data source; `spec` is the query model of the data source.
+- **`TransformationKind`** — `kind: "Transformation"`; `group` is the transformation ID; `spec` holds `disabled?`,
+  `filter?` (`MatcherConfig`), `topic?` (`series` | `annotations` | `alertStates`), and `options`.
 - **`QueryOptionsSpec`** — `timeFrom`, `maxDataPoints`, `timeShift`, `queryCachingTTL`, `interval`, `cacheTimeout`,
-  `hideTimeOverride`.
-- **`vizConfig.spec`** — `pluginVersion`, `options`, `fieldConfig`.
+  `hideTimeOverride`, `timeCompare`.
+- **`vizConfig`** — `kind: "VizConfig"`; `group` is the panel plugin ID; `version` is the plugin version; `spec` holds
+  `options` and `fieldConfig`.
 
 ### `LibraryPanelKind` (element)
 
@@ -512,16 +511,15 @@ the element based on variables, data, or time-range size.
 
 ### Variable kinds
 
-All variable kinds share the envelope `{ "kind": "...", "spec": { ... } }`. Shared enums across applicable kinds (per
-v12.1 variables-schema reference):
+All variable kinds share the envelope `{ "kind": "...", "spec": { ... } }`. Shared enums across applicable kinds:
 
-- **`hide`** — `dontHide`, `hideLabel`, `hideVariable`.
-- **`refresh`** — `never`, `onDashboardLoad`, `onTimeChanged`.
+- **`hide`** — `dontHide`, `hideLabel`, `hideVariable`, `inControlsMenu` (show in the dashboard controls menu).
+- **`refresh`** — `never`, `onDashboardLoad`, `onTimeRangeChanged`.
 - **`sort`** — `disabled`, `alphabeticalAsc`, `alphabeticalDesc`, `numericalAsc`, `numericalDesc`,
   `alphabeticalCaseInsensitiveAsc`, `alphabeticalCaseInsensitiveDesc`, `naturalAsc`, `naturalDesc`.
 
-Default-JSON snippets below show fields in each kind's default rendering. All variable kinds also accept `label` and
-`description` as common optional fields.
+The snippets below show the structure of each kind, not its defaults. Fill in the empty names, UIDs, and queries. All
+variable kinds also accept `label` and `description` as common optional fields.
 
 `QueryVariableKind`:
 
@@ -529,13 +527,20 @@ Default-JSON snippets below show fields in each kind's default rendering. All va
 {
   "kind": "QueryVariable",
   "spec": {
+    "allowCustomValue": true,
     "current": { "text": "", "value": "" },
     "hide": "dontHide",
     "includeAll": false,
     "multi": false,
     "name": "",
     "options": [],
-    "query": {},
+    "query": {
+      "kind": "DataQuery",
+      "group": "prometheus",
+      "version": "v0",
+      "datasource": { "name": "" },
+      "spec": {}
+    },
     "refresh": "never",
     "regex": "",
     "skipUrlSync": false,
@@ -550,7 +555,8 @@ Default-JSON snippets below show fields in each kind's default rendering. All va
 {
   "kind": "CustomVariable",
   "spec": {
-    "current": {},
+    "allowCustomValue": true,
+    "current": { "text": "", "value": "" },
     "hide": "dontHide",
     "includeAll": false,
     "multi": false,
@@ -577,7 +583,7 @@ Default-JSON snippets below show fields in each kind's default rendering. All va
 }
 ```
 
-`ConstantVariableKind` (defaults `hide: "hideVariable"`, `skipUrlSync: true`):
+`ConstantVariableKind` (set `hide: "hideVariable"` and `skipUrlSync: true`, because the user cannot change a constant):
 
 ```json
 {
@@ -598,6 +604,7 @@ Default-JSON snippets below show fields in each kind's default rendering. All va
 {
   "kind": "DatasourceVariable",
   "spec": {
+    "allowCustomValue": true,
     "current": { "text": "", "value": "" },
     "hide": "dontHide",
     "includeAll": false,
@@ -626,19 +633,37 @@ Default-JSON snippets below show fields in each kind's default rendering. All va
     "name": "",
     "options": [],
     "query": "",
-    "refresh": "never",
+    "refresh": "onTimeRangeChanged",
     "skipUrlSync": false
   }
 }
 ```
 
-`AdhocVariableKind` (Filter / Filter and Group by). Per the v12.1 variables-schema, the spec also accepts `datasource`,
-`current`, `label`, and `description`. Default JSON shape:
+`SwitchVariableKind` (`current` holds one of the two values):
+
+```json
+{
+  "kind": "SwitchVariable",
+  "spec": {
+    "current": "false",
+    "disabledValue": "false",
+    "enabledValue": "true",
+    "hide": "dontHide",
+    "name": "",
+    "skipUrlSync": false
+  }
+}
+```
+
+`AdhocVariableKind` (Filter / Filter and Group by). The data source stands beside `spec`, not in it:
 
 ```json
 {
   "kind": "AdhocVariable",
+  "group": "prometheus",
+  "datasource": { "name": "" },
   "spec": {
+    "allowCustomValue": true,
     "baseFilters": [],
     "defaultKeys": [],
     "filters": [],
@@ -651,17 +676,18 @@ Default-JSON snippets below show fields in each kind's default rendering. All va
 
 - **`baseFilters`** — always-applied filters; not shown in the UI.
 - **`defaultKeys`** — pre-populated key dimensions.
-- **`datasource`** — `DataSourceRef`.
-- **`filters`**, **`current`**, **`label`**, **`description`** — optional.
+- **`filters`** — the filters that the user can change.
+- **`enableGroupBy?`** — boolean; also offer the group-by operator in the filter box.
 
 `GroupByVariableKind` (Prometheus, Loki — appends a dashboard-wide grouping dimension):
 
 ```json
 {
   "kind": "GroupByVariable",
+  "group": "prometheus",
+  "datasource": { "name": "" },
   "spec": {
-    "current": { "text": [""], "value": [""] },
-    "datasource": {},
+    "current": { "text": "", "value": "" },
     "hide": "dontHide",
     "multi": false,
     "name": "",
@@ -673,55 +699,63 @@ Default-JSON snippets below show fields in each kind's default rendering. All va
 
 ### Annotations (V2) {#annotations-v2}
 
-Default JSON per the v12.1 annotations-schema reference:
-
 ```json
-"annotations": [
-  {
-    "kind": "AnnotationQuery",
-    "spec": {
-      "builtIn": false,
-      "datasource": { "type": "", "uid": "" },
-      "enable": false,
-      "hide": false,
-      "iconColor": "",
-      "name": ""
+{
+  "annotations": [
+    {
+      "kind": "AnnotationQuery",
+      "spec": {
+        "builtIn": false,
+        "enable": true,
+        "hide": false,
+        "iconColor": "red",
+        "name": "",
+        "query": {
+          "kind": "DataQuery",
+          "group": "prometheus",
+          "version": "v0",
+          "datasource": { "name": "" },
+          "spec": {}
+        }
+      }
     }
-  }
-]
+  ]
+}
 ```
 
 `AnnotationQuerySpec` fields:
 
-- **`datasource`** — `DataSourceRef`.
-- **`query`** — `DataQueryKind` (`{ kind, spec }`).
+- **`query`** — `DataQueryKind`, as in a panel query. It names the data source.
 - **`enable`** — boolean.
 - **`hide`** — boolean.
 - **`iconColor`** — string.
 - **`name`** — string.
 - **`builtIn`** — boolean (default `false`).
-- **`filter`** — `AnnotationPanelFilter`. Fields: `exclude?` (boolean, default `false`; toggles between "Selected
+- **`filter?`** — `AnnotationPanelFilter`. Fields: `exclude?` (boolean, default `false`; toggles between "Selected
   panels" and "All panels except"), `ids` (panel IDs).
-- **`options`** — data-source-specific extra properties.
+- **`mappings?`** — how a data frame field becomes an annotation field: `source` (`field`, `text`, or `skip`), `value`,
+  and `regex` per field.
+- **`placement?`** — `inControlsMenu` moves the toggle into the dashboard controls menu.
 
 ### Links (V2) {#links-v2}
 
-Default JSON per the v12.1 links-schema reference:
-
 ```json
-"links": [
-  {
-    "asDropdown": false,
-    "icon": "",
-    "includeVars": false,
-    "keepTime": false,
-    "tags": [],
-    "targetBlank": false,
-    "title": "",
-    "tooltip": "",
-    "type": "link"
-  }
-]
+{
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "",
+      "tooltip": "",
+      "type": "link",
+      "url": "https://example.org/runbook"
+    }
+  ]
+}
 ```
 
 - **`type`** — `dashboards` (reference another dashboard, filtered by `tags`) or `link` (external URL via `url`).
@@ -734,6 +768,7 @@ Default JSON per the v12.1 links-schema reference:
 - **`targetBlank`** — open in new tab (default `false`).
 - **`includeVars`** — append current template variable values as query parameters (default `false`).
 - **`keepTime`** — preserve current time range as query parameters (default `false`).
+- **`placement?`** — `inControlsMenu` moves the link into the dashboard controls menu.
 
 ### Key differences from Classic
 
@@ -741,9 +776,9 @@ Default JSON per the v12.1 links-schema reference:
 - **Layout is explicit.** Classic uses absolute `gridPos`; V2 supports `GridLayout`, `AutoGridLayout`, `RowsLayout`,
   `TabsLayout`, with rows and tabs as first-class containers that can nest a layout.
 - **Elements are referenced, not embedded.** Panels live in `spec.elements` (keyed map); layouts reference them by key.
-- **`hide` is a string enum** (`dontHide` / `hideLabel` / `hideVariable`) instead of integer codes.
-- **`Filters` (ad-hoc) splits into two kinds:** `AdhocVariable` for filtering, `GroupByVariable` for dimension rollup;
-  Classic uses one `AdhocVariable` with mode toggles.
+- **`hide` is a string enum** (`dontHide` / `hideLabel` / `hideVariable` / `inControlsMenu`) instead of integer codes.
+- **Ad hoc and group-by variables keep separate kinds.** Classic `type: adhoc` becomes `AdhocVariable`, and Classic
+  `type: groupby` becomes `GroupByVariable`.
 - **No `templating.list`/`annotations.list` wrappers.** V2 uses flat `variables` and `annotations` arrays.
 - **`cursorSync`** replaces `graphTooltip` with string values (`Off`, `Crosshair`, `Tooltip`).
 - **Conditional rendering** — `AutoGridLayoutItem`, `RowsLayoutRow`, `TabsLayoutTab` may carry a

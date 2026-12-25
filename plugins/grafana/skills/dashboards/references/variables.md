@@ -84,7 +84,7 @@ Variables interpolate **before** the query reaches the data source. Interpolatio
 - Single hidden value; not UI-updatable without editing settings.
 - For metric-path prefixes externalized from queries (e.g., `$prefix.cpu.utilization`).
 - On dashboard export, constants become import-time options.
-- `skipUrlSync: true` by default.
+- Set `skipUrlSync: true` in hand-written JSON; the V2 schema default is `false`.
 
 ### Data source variable
 
@@ -280,7 +280,7 @@ Set `skipUrlSync: true` to:
 - Prevent URL-driven overrides (defensive against shared-link tampering).
 - Avoid exposing sensitive values in shared dashboards.
 
-Constants default to `skipUrlSync: true`.
+Set it for each constant too.
 
 URL-controlled time range:
 
