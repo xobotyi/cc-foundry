@@ -135,15 +135,21 @@ bridge-like interface for guest assignment.
 - **DHCP prerequisite:** Automatic DHCP within an SDN VNet requires a **gateway** configured on the subnet — without it,
   DHCP silently fails
 
-- **Multiple EVPN exit nodes:** Asymmetric routing causes Linux to drop packets. Disable reverse path filtering:
+- **Multiple EVPN exit nodes:** Asymmetric routing causes Linux to drop packets. Disable reverse path filtering for
+  `all` and for each interface on the path:
 
   ```text
-  # /etc/sysctl.conf (or /etc/sysctl.d/zzz-network.conf)
-  net.ipv4.conf.all.rp_filter=0
-  net.ipv4.conf.default.rp_filter=0
+  # /etc/sysctl.d/zz-rp-filter.conf
+  net.ipv4.conf.all.rp_filter = 0
+  net/ipv4/conf/<interface>/rp_filter = 0
   ```
 
-  Note: `default` must be set before interfaces are created (use a `zzz-` prefix sysctl file to ensure late loading)
+  The kernel uses the higher value of `all` and the interface, and Proxmox VE leaves an interface at `2` by default, so
+  `all` alone changes nothing. Add one `<interface>` line for each interface that carries the asymmetric traffic, and no
+  other: the check protects the rest against spoofed addresses. Keep the slashes, because a VLAN interface name such as
+  `eno2.110` contains a dot. Do not rely on `default`: systemd sets an interface to `2` when it appears. Name the file
+  so that it sorts after `pve-firewall.conf`, which sets `all` to `2`. Apply it with `sysctl --system`, then read back
+  `all` and each named interface, because `/etc/sysctl.conf` loads last and can undo the file.
 
 ### SDN-Firewall Integration (PVE 8.3+)
 
