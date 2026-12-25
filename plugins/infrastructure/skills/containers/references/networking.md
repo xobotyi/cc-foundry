@@ -120,11 +120,13 @@ docker run -p 80 myimage
 services:
   app:
     ports:
-      - "8080:80"           # host:container
-      - "127.0.0.1:9090:80" # localhost only
+      - "8080:80"             # host:container
+      - "127.0.0.1:9090:9090" # bound to loopback
 ```
 
 - Bind to `127.0.0.1` when the service should not be externally accessible
+- Before Docker Engine 28.0.0, a host on the same L2 segment can reach a port published to `127.0.0.1`. Upgrade, or
+  filter the port on the host
 - On a Linux host, do not rely on `ufw` to block a published port — see [Docker iptables
   bypass](#docker-iptables-bypass)
 
