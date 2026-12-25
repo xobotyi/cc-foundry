@@ -70,7 +70,8 @@ Practical implications of the data-source-managed model:
 
 ## Mimir / Loki managed alert rules
 
-Fires when the query evaluates to at least one series with value > 0. An alert instance is created per result series.
+Each series that the query returns is an active alert instance, whatever its value: `up == 0` returns series with the
+value 0, and they are active. An active instance fires after the pending period.
 
 ### Prerequisites
 
@@ -93,8 +94,8 @@ Fires when the query evaluates to at least one series with value > 0. An alert i
    organization (often mapped to tenant ID or team).
 6. Choose a **Group** within the namespace — pick existing or create new. Rules in a group evaluate **sequentially at
    the group's evaluation interval**, sharing the same evaluation timestamp. New rules append to the end of the group.
-7. Enter the **query** — PromQL for Mimir/Prometheus, LogQL for Loki. The rule fires when the result has at least one
-   series with value > 0. Include any threshold inline in the expression (e.g., `... > 0.05`).
+7. Enter the **query** — PromQL for Mimir/Prometheus, LogQL for Loki. Each returned series is an active alert, so filter
+   in the expression with the threshold (e.g., `... > 0.05`), never with `bool`.
 8. Set the **For** (pending period) — duration the condition must be true before the alert transitions Pending → Firing.
    Set to `0s` to skip Pending and fire immediately. Once the condition stops being true, the alert returns to Normal
    directly (no Recovering state for data-source-managed rules).
@@ -185,9 +186,10 @@ groups:
   - name: api_recordings
     interval: 30s
     rules:
+      # http_requests_total has the labels service, instance, method, status
       - record: service:http_requests:rate5m # required — recorded metric name
         expr: |
-          sum by (service) (rate(http_requests_total[5m]))
+          sum without (instance, method, status) (rate(http_requests_total[5m]))
         labels:
           environment: production
 ```
@@ -230,14 +232,15 @@ groups:
   - name: api_health
     interval: 30s
     rules:
-      - record: service:http_errors:ratio5m
+      # http_requests_total has the labels service, instance, method, status
+      - record: service:http_errors_per_requests:ratio_rate5m
         expr: |
-          sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
+          sum without (instance, method, status) (rate(http_requests_total{status=~"5.."}[5m]))
             /
-          sum by (service) (rate(http_requests_total[5m]))
+          sum without (instance, method, status) (rate(http_requests_total[5m]))
 
       - alert: HighErrorRate
-        expr: service:http_errors:ratio5m > 0.05
+        expr: service:http_errors_per_requests:ratio_rate5m > 0.05
         for: 5m
         labels:
           severity: warning
@@ -264,14 +267,14 @@ Use Prometheus's `level:metric:operations` convention:
 
 - `level` — what the aggregation level represents (e.g., `instance`, `job`, `cluster`)
 - `metric` — the underlying metric being aggregated
-- `operations` — aggregation/transformation applied, joined with underscores (e.g., `rate5m_sum`, `rate1m`,
+- `operations` — the operations applied, newest first, without `_sum` (e.g., `rate5m`, `ratio_rate5m`,
   `count_over_time5m`)
 
 Examples:
 
 - `job:http_requests:rate5m` — per-job 5-minute request rate
-- `cluster:node_memory_usage:ratio` — per-cluster memory usage ratio
-- `nginx:requests:rate1m` — per-job nginx request rate over 1 minute (Loki-style)
+- `job:http_errors_per_requests:ratio_rate5m` — per-job ratio of the error rate to the request rate
+- `job:nginx_log_entries:rate1m` — per-job rate of nginx log entries over 1 minute (Loki)
 
 Colons are reserved for recording rules — never use colons in directly instrumented metric names.
 
@@ -313,9 +316,10 @@ groups:
           severity: page
         annotations:
           summary: High request latency
-      - record: nginx:requests:rate1m
+      # the log streams have the labels job, container, instance
+      - record: job:nginx_log_entries:rate1m
         expr: |
-          sum(rate({container="nginx"}[1m]))
+          sum without (container, instance) (rate({container="nginx"}[1m]))
         labels:
           cluster: us-central1
 ```
@@ -371,7 +375,7 @@ API) and writes recorded samples back into Mimir.
 - Forgetting aggregation is irreversible — once `sum without (instance)` runs, no consumer can recover the per-instance
   breakdown
 - Long evaluation interval for a recording rule consumed by short-pending alerts — alerts wait for stale data to update
-- Averaging a ratio in a consumer — record `numerator` and `denominator` separately, divide at query time
+- Averaging a ratio in a consumer — aggregate the numerator and the denominator separately, then divide
 - Naming a recorded metric the same as a source metric — confuses readers and triggers cardinality collisions if labels
   differ
 - Alert and record rules in the same group without sequential evaluation when the alert depends on the recording rule's
