@@ -108,6 +108,10 @@ span = tracer.startSpan("GET /users/{id}",
 try (scope = span.makeCurrent()) {
     result = handleRequest(request)
     span.setAttribute("http.response.status_code", result.status)
+    if (result.status >= 500) {
+        span.setStatus(ERROR)
+        span.setAttribute("error.type", string(result.status))
+    }
 } catch (error) {
     span.recordException(error)
     span.setStatus(ERROR, error.message)
@@ -131,6 +135,10 @@ try (scope = span.makeCurrent()) {
     propagator.inject(context, request, setter)
     response = httpClient.send(request)
     span.setAttribute("http.response.status_code", response.status)
+    if (response.status >= 500 or (response.status >= 400 and not expectedByCaller(response.status))) {
+        span.setStatus(ERROR)
+        span.setAttribute("error.type", string(response.status))
+    }
 } catch (error) {
     span.recordException(error)
     span.setStatus(ERROR, error.message)

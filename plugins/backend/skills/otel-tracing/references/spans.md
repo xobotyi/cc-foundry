@@ -75,13 +75,13 @@ SpanKind describes the relationship between spans in a trace. It tells backends 
 ## Span Status
 
 - `Unset` — Operation completed without error. Default — don't change on success.
-- `Error` — Operation failed. When an error occurs; include description.
+- `Error` — Operation failed.
 - `Ok` — Explicitly marked successful. Only to override a previous `Error`; rarely needed.
 
 **Rules:**
 
 1. Leave status `Unset` on success — it already means "no error"
-2. Set `Error` with a description when operations fail
+2. Set `Error` when an operation fails. Include a description only when it adds to `error.type` and the status code
 3. `Ok` is a "final call" — once set, subsequent `Error` attempts are ignored
 4. Status has total order: `Ok` > `Error` > `Unset`
 5. Instrumentation libraries SHOULD NOT set `Ok` — leave that to application code
