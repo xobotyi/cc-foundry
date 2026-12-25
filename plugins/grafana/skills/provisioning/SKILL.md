@@ -338,5 +338,5 @@ The **alerting** skill (sibling) governs _what_ alerting resources should contai
 The **dashboards** skill (sibling) governs panel composition and dashboard design. This skill governs how dashboards are
 written to disk, pushed to Grafana, and version-controlled.
 
-The **prometheus**, **logsql/metricsql** language skills cover query expressions inside provisioned resources. This
-skill does not.
+The **promql**, **metricsql**, and **logsql** skills cover query expressions inside provisioned resources for
+Prometheus, VictoriaMetrics, and VictoriaLogs. This skill does not.

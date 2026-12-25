@@ -266,13 +266,18 @@ on a slow internal component. Multiple pages on overlapping symptoms create aler
 
 Aim for "every page is actionable." Alert fires and nothing to do → delete it.
 
+### Split off low-traffic requests
+
+An error ratio over all requests hides an endpoint that fails with little traffic. Give such an endpoint its own alert.
+
 ### Standard categories
 
 - **Online serving** — high latency, high error rate at the top of the stack
 - **Offline processing** — data taking too long end-to-end through the pipeline
 - **Batch jobs** — last success too long ago (≥2× normal cycle time)
 - **Capacity** — heading toward exhaustion (disk, file handles, connection pool) with enough lead time to act
-- **Metamonitoring** — Prometheus, Alertmanager, exporters themselves; supplement with blackbox monitoring
+- **Metamonitoring** — Prometheus, Alertmanager, exporters, and Pushgateway where used; prefer one end-to-end blackbox
+  check, from ingestion to the delivered notification, over a check per component
 
 ### Latency alert idioms
 
