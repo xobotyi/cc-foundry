@@ -2,6 +2,9 @@
 
 Query recipes, field extraction, performance tips, troubleshooting workflows.
 
+The recipes carry a `_time` filter for a caller that sends no time range. When a dashboard sends the intended range,
+omit that filter. Where it is the only filter, write `*` in its place: it matches every log.
+
 ## Contents
 
 - [Selection Recipes](#selection-recipes)
@@ -326,7 +329,9 @@ _time:1h
 
 ## Anti-Patterns
 
-### Free-Text Search Without `_time`
+### Free-Text Search Without a Time Bound
+
+For a query whose caller sends no time range:
 
 ```text
 error                                        # BAD: scans all time
@@ -390,8 +395,8 @@ Second form is almost always intended. Always parenthesize OR inside NOT.
 
 ## Performance Tips
 
-- **Time filter first.** `_time:<duration>` or `_time:[start, end)` on every production query.
-- **Stream filter second.** `{app="..."}` at top prunes blocks.
+- **Time filter first.** `_time:<duration>` or `_time:[start, end)` on every query whose caller sends no time range.
+- **Stream filter second**, when the query is about specific streams. `{app="..."}` at top prunes blocks.
 - **Exact > word > regex.** `field:="value"` > `field:value` > `field:~"regex"`.
 - **Push filters left.** Filter, then parse, then aggregate, then sort.
 - **`fields` early.** Drop unused fields after parsing.
