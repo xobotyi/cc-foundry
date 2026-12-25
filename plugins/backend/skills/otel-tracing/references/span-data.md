@@ -53,12 +53,8 @@ points in time during a span's duration.
 
 ### When to Use Events vs Attributes
 
-| If...                                                   | Use       |
-| ------------------------------------------------------- | --------- |
-| The timestamp matters (e.g., "page became interactive") | Event     |
-| It's a point-in-time occurrence                         | Event     |
-| It's metadata about the operation (e.g., response size) | Attribute |
-| No meaningful timestamp                                 | Attribute |
+- **Event** — the timestamp matters (e.g., when the page became interactive)
+- **Attribute** — the timestamp does not matter (e.g., response size)
 
 ### Event Best Practices
 
