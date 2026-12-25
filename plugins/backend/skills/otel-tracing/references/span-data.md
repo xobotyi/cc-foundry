@@ -105,12 +105,10 @@ a parent-child hierarchy.
 
 ### Links vs Parent-Child
 
-| Relationship                        | Use                                  |
-| ----------------------------------- | ------------------------------------ |
-| Synchronous caller → callee         | Parent-child (automatic via context) |
-| Async trigger → deferred job        | Link (different trace lifecycle)     |
-| Multiple inputs → single processor  | Links to each input                  |
-| Single operation, one causal parent | Parent-child                         |
+- **Synchronous caller → callee** — parent-child (automatic via context)
+- **Single operation, one causal parent** — parent-child
+- **Async trigger → deferred job** — link (different trace lifecycle)
+- **Multiple inputs → single processor** — a link to each input
 
 ## SDK Limits
 

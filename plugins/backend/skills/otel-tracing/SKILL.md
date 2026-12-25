@@ -42,14 +42,8 @@ names destroy it.
 - Never embed high-cardinality values (IDs, emails, paths with IDs)
 - HTTP: `{METHOD} {route}` — server: `GET /users/:id`; client: `GET`
 - DB: `{operation} {table}` — `SELECT users`, `INSERT orders`
-
-| Name                         | Verdict                   |
-| ---------------------------- | ------------------------- |
-| `get`                        | Too general               |
-| `get_account/42`             | Too specific — ID in name |
-| `get_account`                | Good                      |
-| `GET /users/{userId}`        | Good — route template     |
-| `POST /api/v2/orders/abc123` | Bad — order ID in name    |
+- Good: `get_account`, `GET /users/{userId}` (route template)
+- Bad: `get` (too general), `get_account/42` and `POST /api/v2/orders/abc123` (ID in the name)
 
 ### SpanKind
 

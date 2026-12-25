@@ -28,15 +28,18 @@ in backends.
 2. Prioritize generality over human-readability
 3. Never embed high-cardinality values (IDs, emails, paths with IDs)
 
-| Name                         | Verdict                            |
-| ---------------------------- | ---------------------------------- |
-| `get`                        | Too general                        |
-| `get_account/42`             | Too specific — ID in name          |
-| `get_account`                | Good                               |
-| `GET /users/{userId}`        | Good — uses route template         |
-| `SELECT users`               | Good — table name, no query params |
-| `POST /api/v2/orders`        | Good — static path                 |
-| `POST /api/v2/orders/abc123` | Bad — order ID in name             |
+**Good names:**
+
+- `get_account`
+- `GET /users/{userId}` — route template
+- `SELECT users` — table name, no query params
+- `POST /api/v2/orders` — static path
+
+**Bad names:**
+
+- `get` — too general
+- `get_account/42` — ID in the name
+- `POST /api/v2/orders/abc123` — order ID in the name
 
 **HTTP span names** follow the pattern `{METHOD} {route}`:
 
