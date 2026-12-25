@@ -66,7 +66,7 @@ boundary, and the user's corrections turned into that persistent context.
 - `disable-model-invocation: true` stays. Without it the model suggests a handoff on nearly every request once a session
   passes ~500K tokens, disrupting the user's workflow
 - That flag also removes the description from context, so neither `description` nor `when_to_use` routes anything. Both
-  are still written, in the form every cc-foundry skill uses, for the one reader that sees them — a human scanning the
+  are still written for the one reader that sees them — a human scanning the
   `/` menu. Keep trigger phrasing out of `description`, where it only crowds the menu line
 - Never give handoff `context: fork`. A forked skill runs as a subagent with no conversation history, and the
   conversation is handoff's only input
