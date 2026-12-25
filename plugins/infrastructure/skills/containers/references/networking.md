@@ -58,7 +58,9 @@ Container shares the host's network namespace — no port mapping needed, no NAT
 - Maximum network performance is required
 - Container needs access to host network interfaces
 
-Not available on Docker Desktop (macOS/Windows) — only Linux.
+Only Docker Engine on Linux shares the host's interfaces. Docker Desktop has host networking from version 4.34 as an
+opt-in setting for Linux containers without Enhanced Container Isolation: their TCP and UDP ports work, and the host
+interfaces stay hidden.
 
 ## Macvlan Networks
 

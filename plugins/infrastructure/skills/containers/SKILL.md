@@ -115,8 +115,8 @@ development, convenience, or "temporary" setups.
 
 - **Always use user-defined bridge networks.** Default bridge has no DNS resolution and no isolation. User-defined
   bridges provide automatic service discovery by container name.
-- **Use `host` network only for performance-critical workloads** that bind many dynamic ports. Not available on Docker
-  Desktop.
+- **Use `host` network only for performance-critical workloads** that bind many dynamic ports. Docker Desktop has only a
+  limited, opt-in form of it — see `networking.md`.
 - **Use `macvlan` when containers need LAN presence** with unique MAC addresses. Use `ipvlan` when the switch limits MAC
   count.
 - **Bind published ports to `127.0.0.1`** when the service should not be externally accessible. Do not rely on `ufw` to
