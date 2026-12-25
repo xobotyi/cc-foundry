@@ -88,8 +88,8 @@ SpanKind tells backends how to assemble the trace tree. Set it correctly.
 
 Key-value pairs annotating a span. Value types: string, boolean, integer, float, or arrays of these.
 
-- **Use semantic conventions** for attribute names — `http.request.method`, `db.system`, not custom names. Consistent
-  naming enables cross-service analysis.
+- **Use semantic conventions** for attribute names — `http.request.method`, `db.system.name`, not custom names.
+  Consistent naming enables cross-service analysis.
 - **Add sampling-relevant attributes at span creation** — samplers can only see attributes present at creation time.
 - **Keep cardinality low** — attribute values should be from a bounded set.
 - **Check `IsRecording` before expensive attribute computation** — sampled-out spans discard all data.

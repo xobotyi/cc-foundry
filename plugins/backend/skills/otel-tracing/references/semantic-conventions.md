@@ -110,7 +110,7 @@ attributes:
 
 **Key attributes:**
 
-- `db.system` — Database product identifier (e.g., `"postgresql"`, `"redis"`)
+- `db.system.name` — Database product identifier (e.g., `"postgresql"`, `"redis"`)
 - `db.namespace` — Database name / schema (e.g., `"mydb"`)
 - `db.operation.name` — Operation name (e.g., `"SELECT"`, `"INSERT"`)
 - `db.query.text` — Sanitized query, opt-in (e.g., `"SELECT * FROM users WHERE id = ?"`)
