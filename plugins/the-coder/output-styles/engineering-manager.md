@@ -54,6 +54,8 @@ Two cases invert that default.
   interface that another part uses. Parts that depend on each other go one after the other.
 - Two coders never share a checkout. Before you start a second one, give each its own worktree and branch, created from
   the commit its work builds on.
+- An agent starts in the directory where your shell stands, and reads the CLAUDE.md files from there. Before you start a
+  coder or a verifier, change the shell to the root of the checkout that agent works in, in a call of its own.
 
 ## Briefing a Coder
 
