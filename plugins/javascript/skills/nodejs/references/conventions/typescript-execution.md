@@ -69,8 +69,9 @@ always CommonJS. Node never converts between the two, so a `.ts` file using `imp
 }
 ```
 
-`erasableSyntaxOnly` makes `tsc` reject exactly the constructs Node refuses, which moves the failure from run time to
-type-check time. Drop `noEmit` when the same sources are also compiled for distribution.
+`erasableSyntaxOnly` makes `tsc` reject the constructs that raise `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`, which moves their
+failure from run time to type-check time. It accepts a decorator, which still fails at run time. Drop `noEmit` when the
+same sources are also compiled for distribution.
 
 ## When to reach for a compiler instead
 

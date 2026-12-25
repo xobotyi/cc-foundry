@@ -53,8 +53,8 @@ defaults to `true` from 6.0. The `tsc --init` template sets `noUncheckedIndexedA
   `import type`. It removes the ambiguity of import elision and is required for a file that will be type-stripped rather
   than compiled. It cannot be used with any setup that emits both an ESM and a CJS build from one source file.
 - **`isolatedModules`** — each file must be transpilable alone. Default `true` when `verbatimModuleSyntax` is set.
-- **`erasableSyntaxOnly`** — rejects the constructs that carry runtime semantics, so the source can be type-stripped
-  rather than compiled.
+- **`erasableSyntaxOnly`** — rejects the common TypeScript constructs that type stripping cannot erase. A decorator
+  passes it and still fails in Node.js.
 - **`isolatedDeclarations`** — every export must be annotated well enough for a tool to emit `.d.ts` without a
   cross-file checker. Requires `declaration` or `composite`.
 - **`skipLibCheck`** — skips checking of `.d.ts` files. It is in the `tsc --init` template because a broken dependency
@@ -70,7 +70,7 @@ Turning on several flags at once produces an error count nobody triages. One fla
 2. `noUncheckedIndexedAccess` — the largest remaining defect class.
 3. `exactOptionalPropertyTypes` — needed before any optional-property semantics are relied on.
 4. `verbatimModuleSyntax` plus `isolatedModules` — needed before a bundler or a stripping runtime consumes the source.
-5. `erasableSyntaxOnly` — only where the source runs unbuilt.
+5. `erasableSyntaxOnly` — only where the types are stripped, as Node.js does, and not transformed.
 6. `isolatedDeclarations` — only where declaration emit is on the critical path of build time.
 
 ## Suppression
