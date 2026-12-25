@@ -76,8 +76,8 @@ work surgically with `jq`. Full recipe catalog: `json-surgery.md`.
 
 The load-bearing detail is row nesting: collapsed rows nest their panels in `row.panels[]`, expanded rows keep them as
 top-level siblings. `(.panels[], .panels[].panels[]?)` covers both — plain `.panels[]` silently misses collapsed-row
-panels. For dashboards in a live Grafana instance rather than files, `gcx` (see `provisioning`) patches server-side and
-the `mcp-grafana` MCP tools provide summary/property/patch access without full JSON.
+panels. For dashboards in a live Grafana instance rather than files, `gcx` (see `provisioning`) pulls and pushes the
+resource, and the `mcp-grafana` MCP tools provide summary/property/patch access without full JSON.
 
 ## Dashboard structure
 
