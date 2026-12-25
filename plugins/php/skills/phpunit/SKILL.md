@@ -397,7 +397,7 @@ Run subsets: `phpunit --testsuite unit`, `phpunit --group slow`.
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
          colors="true"
          cacheDirectory=".phpunit.cache"
@@ -416,7 +416,7 @@ Run subsets: `phpunit --testsuite unit`, `phpunit --group slow`.
             <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>
-    <source restrictDeprecations="true"
+    <source ignoreIndirectDeprecations="true"
             restrictNotices="true"
             restrictWarnings="true">
         <include>
@@ -432,7 +432,8 @@ Run subsets: `phpunit --testsuite unit`, `phpunit --group slow`.
   `#[Depends]`.
 - **`beStrictAboutTestsThatDoNotTestAnything="true"`** — flag tests without assertions as risky.
 - **`failOnDeprecation="true"`** — catch deprecations from your code early.
-- **`<source>` with `restrictDeprecations`** — only surface issues from your code, not vendor dependencies.
+- **`<source>`** — `ignoreIndirectDeprecations` (PHPUnit 11.1 and later) drops the deprecations that third-party code
+  triggers. `restrictNotices` and `restrictWarnings` keep only the reports from the files in `<source>`.
 - **`cacheDirectory`** — add `.phpunit.cache` to `.gitignore`.
 
 ### Code Coverage

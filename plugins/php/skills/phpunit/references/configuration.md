@@ -1,14 +1,14 @@
 # Configuration Reference
 
 PHPUnit is configured via `phpunit.xml` (or `phpunit.xml.dist` for version-controlled defaults). The XML schema is
-version-specific: `https://schema.phpunit.de/11.5/phpunit.xsd`.
+version-specific: `vendor/phpunit/phpunit/phpunit.xsd` is the one of the installed release.
 
 ## Minimal Configuration
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
          colors="true"
          cacheDirectory=".phpunit.cache">
@@ -72,7 +72,7 @@ Discovery: files matching `*Test.php` in specified directories.
 source attribution.
 
 ```xml
-<source restrictDeprecations="true"
+<source ignoreIndirectDeprecations="true"
         restrictNotices="true"
         restrictWarnings="true">
     <include>
@@ -85,9 +85,9 @@ source attribution.
 </source>
 ```
 
-- `restrictDeprecations="true"` — only report deprecations from your source code
-- `restrictNotices="true"` — only report notices from your source code
-- `restrictWarnings="true"` — only report warnings from your source code
+- `ignoreIndirectDeprecations="true"` (11.1 and later) — do not report deprecations that third-party code triggers
+- `restrictNotices="true"` — only report notices from the files in `<source>`
+- `restrictWarnings="true"` — only report warnings from the files in `<source>`
 
 **Migration from PHPUnit 10:** move `<include>`/`<exclude>` from `<coverage>` to `<source>`. `<coverage>` filter is
 deprecated in 11, removed in 12.
