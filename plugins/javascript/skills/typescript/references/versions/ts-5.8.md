@@ -23,8 +23,9 @@ CommonJS file `require()` an ES module.
 
 ## Compiler options
 
-- **`--erasableSyntaxOnly`** rejects every TypeScript construct that carries runtime behavior, so the file survives
-  type-stripping by Node.js `--experimental-strip-types`, Amaro, ts-blank-space, esbuild, or Bun. It rejects `enum` and
+- **`--erasableSyntaxOnly`** rejects the common TypeScript constructs that type stripping cannot erase, for Node.js
+  `--experimental-strip-types`, Amaro, and ts-blank-space. It does not prove that a file loads: a decorator passes and
+  still fails in Node.js. esbuild and Bun transform these constructs and do not need the flag. It rejects `enum` and
   `const enum` declarations, `namespace` and `module` blocks containing runtime code, class parameter properties,
   `import =` / `export =` assignments, and angle-bracket type assertions (`<number>x`), all under `TS1294`. Pair it with
   `--verbatimModuleSyntax` so import elision does not run either.

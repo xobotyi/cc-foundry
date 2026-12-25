@@ -8,8 +8,8 @@ when_to_use: >-
   designing types, editing a `tsconfig.json`, or raising the compiler version. Also invoke on the symptoms: `any`
   spreading through a call chain, a narrowing that does not hold, a generic that refuses to infer, a `.d.ts` that will
   not emit, `TS2589`, a config change that breaks the build, or a compiler upgrade that surfaces errors in code nobody
-  edited. Covers the type system and the compiler; JavaScript semantics belong to the javascript skill, the runtime
-  stripping switches to nodejs and bun, and test authoring to vitest.
+  edited. Covers the type system and the compiler; JavaScript semantics belong to the javascript skill, Node.js type
+  stripping to nodejs, and test authoring to vitest.
 compatibility: Uses Claude Code frontmatter beyond the Agent Skills spec (when_to_use)
 ---
 
@@ -113,8 +113,10 @@ format-detection rules, and the `exports`-condition layout for publishing types.
 
 ## Erasable Syntax
 
-Where the source runs unbuilt — Node.js type-stripping, Bun, tsx, esbuild — TypeScript syntax with runtime behavior is
-not erasable and fails at load. `erasableSyntaxOnly` moves the failure to compile time under `TS1294`.
+Where Node.js strips the types of a TypeScript file, syntax with runtime behavior is not erasable and fails at load.
+Bun, tsx, esbuild, and `tsc` transform enums, runtime namespaces, and parameter properties, so do not report those three
+as load errors there. For a file that Node.js strips, follow the rules below, and set `erasableSyntaxOnly`, which
+reports a violation of them at compile time under `TS1294`. A decorator passes the option and still fails in Node.js.
 
 - **No `enum` or `const enum`** — use a union of string literals, or a `const` object with `satisfies`.
 - **No `namespace` or `module` block containing runtime code** — use ES modules.
@@ -357,8 +359,8 @@ Good: const u = res.data as User  ->  const u: User = parseUser(res.data)
 The **javascript** skill is a hard prerequisite and states everything a type does not change — declarations, equality,
 closures, iteration, promise semantics, ES module syntax, and LSP navigation. This skill never restates it.
 
-This skill owns which TypeScript syntax is erasable and what each compiler option does. The **nodejs** and **bun**
-skills own their own stripping switches and the syntax their runtimes refuse. The **vitest** skill owns `expectTypeOf`
-and the `typecheck` options, which are its API and its config keys. The **coding** skill governs workflow.
+This skill owns which TypeScript syntax is erasable and what each compiler option does. The **nodejs** skill owns its
+stripping switches and the syntax its runtime refuses. The **vitest** skill owns `expectTypeOf` and the `typecheck`
+options, which are its API and its config keys. The **coding** skill governs workflow.
 
 **When in doubt, make the type narrower and the escape hatch smaller.**
