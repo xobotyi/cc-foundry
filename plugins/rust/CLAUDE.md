@@ -19,8 +19,8 @@ skill's LSP-first navigation rules assume that config ships — the two change t
 
 - Concurrency lives in `rust` — CPU-bound parallelism _and_ async — so the async footguns load with the language skill
   rather than behind a separate activation
-- `rust-testing` owns how code is exercised and defers to `rust` for how it is written; async-test mechanics
-  cross-reference the `rust` skill's async reference instead of restating it
+- `rust-testing` owns how code is exercised and defers to `rust` for how it is written; async-test mechanics live in
+  `rust-testing`, which points at the `rust` skill's async reference for runtime semantics instead of restating them
 
 ## Plugin Scope
 

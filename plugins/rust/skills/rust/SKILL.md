@@ -134,14 +134,16 @@ Further rules once the model is chosen:
   value held across an `.await` makes the whole future `!Send` — keep `Rc`/`RefCell` out of async scopes that span an
   await.
 - Never block in async: no `std::thread::sleep`, no synchronous file/network I/O, no long CPU loops on the runtime.
-  Offload CPU work with `tokio::task::spawn_blocking` or a rayon pool, and use the runtime's async timers/IO.
+  Offload one bounded CPU job with `tokio::task::spawn_blocking`; hand parallel compute or many CPU jobs at once to a
+  rayon pool. Use the runtime's async timers/IO.
 - The borrow checker does not see deadlocks or blocking-in-async — those footguns are invisible at compile time. Read
   `references/async.md` before writing async code.
 
 ## Project Structure
 
-- Use the `mod.rs`-free layout: a module `foo` lives in `foo.rs`, its submodules in `foo/bar.rs`. Never create new
-  `mod.rs` files.
+- Use the `mod.rs`-free layout: a module `foo` lives in `foo.rs`, its submodules in `foo/bar.rs`. Create a new `mod.rs`
+  only for a helper module that integration tests share, such as `tests/common/mod.rs`: by default, Cargo compiles
+  `tests/common.rs` as a test crate of its own.
 - Set all lint levels in the `[lints]` (or `[workspace.lints]`) table in `Cargo.toml`, not in scattered `#![deny(...)]`
   attributes or `RUSTFLAGS`. This keeps lint policy in one auditable place and inherited across the workspace.
 - Override a project-global lint at a narrow scope with `#[expect(lint, reason = "...")]`, not `#[allow]` — `expect`
@@ -195,8 +197,9 @@ Reaching for Grep to find a definition or all callers is a mistake when the LSP 
 - **the-coder** owns the language-agnostic workflow — discovery, planning, verification loop. This skill governs
   Rust-specific conventions only; defer the workflow mechanics to `the-coder` and apply these rules within it.
 - **rust-testing** owns the test ecosystem (`#[test]`/integration/doctest layout, cargo-nextest, proptest, insta,
-  criterion, mockall, rstest). When writing or reviewing tests, that skill leads; it relies on this skill for general
-  language conventions and on `references/async.md` for async-test mechanics.
+  criterion, mockall, rstest). When writing or reviewing tests, that skill leads, async-test mechanics included; it
+  relies on this skill for general language conventions and on `references/async.md` for the runtime semantics behind
+  `#[tokio::test]`.
 - When this skill's conventions conflict with an established pattern already pervasive in the codebase, the codebase
   wins — follow it and flag the divergence once.
 
