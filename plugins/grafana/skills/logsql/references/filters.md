@@ -42,7 +42,7 @@ Filters return matching logs; downstream pipes work on matched rows only.
 
 ## Time Filter
 
-Most important filter. Without it, the query scans all stored logs.
+Most important filter. Without it and without a range from the caller, the query scans all stored logs.
 
 ### Duration Forms
 
@@ -108,7 +108,7 @@ syntax:
 
 Highest-leverage filter — prunes which on-disk data needs reading.
 
-- Exactly one `{...}` at the top of the query.
+- At most one `{...}`, at the top of the query.
 - Favor multiple label matchers over `=~` regex.
 - Avoid duplicate stream filters at different positions.
 

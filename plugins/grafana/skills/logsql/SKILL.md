@@ -46,11 +46,18 @@ Simplest valid query — one word, searched in `_msg`:
 error
 ```
 
-Returns every log containing `error`, in arbitrary order, across all time.
+Returns every log containing `error`, in arbitrary order. Without a time bound, it searches all stored time.
 
-## The `_time` Filter — Almost Always Required
+## The `_time` Filter
 
-Without `_time`, the query scans all stored logs.
+Without a time bound, a query scans all stored logs. The bound is a `_time` filter in the query, or a range that the
+caller sends: Grafana and the web UI send the selected range, and an HTTP API request can send `start`, `end`, or both.
+VictoriaLogs adds a sent range as a global `_time` filter to the query and to every subquery.
+
+- **The caller sends no range** — write `_time`.
+- **The caller sends a range**, as every dashboard does — leave `_time` out. A `_time` filter in the query narrows the
+  sent range and never extends it.
+- **The query must ignore the sent range** — write `_time` with `options(ignore_global_time_filter=true)`.
 
 Common forms:
 
@@ -62,9 +69,6 @@ Common forms:
 - `_time:<=2024-01-01` — before.
 - `_time:[2024-01-01, 2024-01-02)` — closed-open range.
 - `_time:2024-03-15T10:00:00+02:00` — exact RFC3339 with timezone.
-
-Grafana plugin and web UI inject the dashboard time range. **Don't** add `_time:` in dashboard queries — disables time
-picker. **Do** add it for ad-hoc API queries.
 
 ## Stream Filter — The Performance Lever
 
@@ -81,10 +85,9 @@ syntax:
 Optional `_stream:` prefix: `_stream:{app="nginx"}`.
 
 **Performance:** most aggressive pruning available. Restricts which on-disk blocks need reading. A precise stream filter
+and a time bound together may read 0.1% of what free-text alone would.
 
-- `_time` range may read 0.1% of what free-text alone would.
-
-Combine `_time` + `{stream}` at the top of every production query.
+Start a production query with a stream filter when the query is about specific streams.
 
 ## Filter Types
 
@@ -281,6 +284,9 @@ Like SQL `SELECT DISTINCT`. One row per unique field combination.
 
 ## Common Query Recipes
 
+The recipes carry a `_time` filter for a caller that sends no time range. When a dashboard sends the intended range,
+omit that filter. Where it is the only filter, write `*` in its place: it matches every log.
+
 ```text
 # Recent error logs from one service
 _time:5m {app="api"} error | sort by (_time) desc | limit 100
@@ -375,7 +381,8 @@ Per-aggregate filtering. One pass beats N separate queries.
 
 ## Performance Tips
 
-- **Always include `_time`.** Otherwise every block is candidate for scan.
+- **Always bound the time range**, with `_time` or with the range that the caller sends. Otherwise every block is
+  candidate for scan.
 - **Use `{...}` stream filters when possible.** Block-level pruning — orders of magnitude faster than field-value.
 - **Exact over regex.** `log.level:="error"` is much faster than `log.level:~"^err"`.
 - **Filter before aggregating.** Push filters left.
@@ -407,7 +414,7 @@ options(concurrency=4, parallel_readers=8) _time:5m error
 
 When **writing**:
 
-- Start with `_time` + `{stream}` + content filter. Avoid free-text-only in production.
+- Add a stream filter when the query is about specific streams, and `_time` when the caller sends no range.
 - `unpack_json` once near top; downstream references are cheap.
 - Group by `_stream` for per-service rollups.
 - Parenthesize OR inside negation: `error -(a OR b)`, not `error -a OR b`.
@@ -421,7 +428,9 @@ When **debugging**:
 
 When **reviewing**:
 
-- Flag missing `_time` in production dashboards.
+- Flag a query or subquery without a `_time` filter when the caller sends no range or the query ignores the sent range.
+- Flag a `_time` filter in a dashboard query, unless it narrows the range on purpose or `ignore_global_time_filter=true`
+  applies.
 - Flag bare regex without exact pre-filter.
 - Flag `sort` without preceding `limit` or stream filter.
 
