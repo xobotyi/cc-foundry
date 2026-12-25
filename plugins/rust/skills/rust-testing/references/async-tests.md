@@ -50,12 +50,14 @@ async fn decodes_frame() {
     assert_eq!(frame.kind, Kind::Ok);
 }
 
-// GOOD: the test's whole point is real cross-thread parallelism - pin the worker count.
+// GOOD: the two drains must be able to run in parallel - pin the worker count and spawn each drain.
+// join! on the bare futures polls both of them on one thread.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_workers_drain_queue_concurrently() {
-    let q = Queue::new();
-    let (a, b) = tokio::join!(q.drain(), q.drain());
-    assert_eq!(a + b, q.initial_len());
+    let q = Arc::new(Queue::new());
+    let drain = |q: Arc<Queue>| tokio::spawn(async move { q.drain().await });
+    let (a, b) = tokio::join!(drain(q.clone()), drain(q.clone()));
+    assert_eq!(a.unwrap() + b.unwrap(), q.initial_len());
 }
 ```
 
@@ -105,7 +107,7 @@ run instantly and deterministically.
   result of that task, such as a channel message or its `JoinHandle`, before you assert on its effect.
 - **`tokio::time::resume()`** returns to the real clock if a single test needs both modes.
 - Enable the feature in `Cargo.toml`: `tokio = { version = "...", features = ["test-util", "macros", "rt"] }`. Without
-  `test-util`, `pause`/`advance`/`start_paused` do not exist.
+  `test-util`, `pause`/`advance`/`start_paused` do not exist. A `multi_thread` test also needs `rt-multi-thread`.
 
 <example name="real-sleep-vs-virtual-time">
 
