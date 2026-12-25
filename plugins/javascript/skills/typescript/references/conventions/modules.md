@@ -2,8 +2,8 @@
 
 The compiler does not resolve modules against the input tree. It models what the **host** — the runtime or the bundler —
 will do to the **output** tree, then maps the resolved output file back to a source file for its types. Every surprising
-rule in this area follows from that: a relative import carries the output extension, a `.d.ts` implies a sibling `.js`,
-and `moduleResolution` names a host algorithm rather than a search strategy.
+rule in this area follows from that: a relative import names the file that the host loads, a `.d.ts` implies a sibling
+`.js`, and `moduleResolution` names a host algorithm rather than a search strategy.
 
 ## Choosing `module` and `moduleResolution`
 
@@ -51,14 +51,15 @@ to decide the format of each output file.
 
 ## Import syntax rules
 
-- **A relative specifier carries the output extension.** In a `nodenext` project, `import { add } from "./math.mjs"`
-  resolves to `src/math.mts`, because `dist/main.mjs` will load `dist/math.mjs`. Writing `./math.ts` is an error unless
-  `allowImportingTsExtensions` is set, which requires one of `noEmit`, `emitDeclarationOnly`, or
-  `rewriteRelativeImportExtensions` (`TS5096`).
+- **When `tsc` emits JavaScript and does not rewrite imports, a relative specifier carries the output extension.** In a
+  `nodenext` project, `import { add } from "./math.mjs"` resolves to `src/math.mts`, because `dist/main.mjs` will load
+  `dist/math.mjs`. The compiler accepts `./math.mts` with `rewriteRelativeImportExtensions`, or with
+  `allowImportingTsExtensions` together with `noEmit` or `emitDeclarationOnly` (`TS5096`).
 - **`rewriteRelativeImportExtensions` (5.7) lets one tree do both.** Source is written with `.ts` extensions so a
   stripping runtime can execute it directly, and emit rewrites those to `.js`. Only relative, non-declaration specifiers
-  are rewritten — a `paths` alias, a bare package specifier, a `#`-prefixed subpath import, and a computed `import()`
-  specifier are all left as written and break at runtime.
+  are rewritten — a `paths` alias, a bare package specifier, and a `#`-prefixed subpath import are left as written, so
+  the host must resolve them. For a computed `import()` specifier, `tsc` emits a helper that rewrites a relative path at
+  runtime.
 - **`verbatimModuleSyntax` forces the intent to be written.** A type-only import must say `import type`, and a re-export
   of a type must say `export type`. It also blocks ES module syntax in a file that will emit as CommonJS (`TS1295`,
   `TS1287`), because the flag forbids the very rewrite into `require` and `exports` that would make such a file work.
