@@ -66,6 +66,8 @@ process (Research → Scaffold → Write → Ship).
   versions on the same fixture and compare the outcomes. Skip it only when no fixture can exercise the change, and say
   so in the report.
 - A token or line count is not evidence that the new text works.
+- Have Astra, the GPT model that clodex serves, validate every change to prompt text, CLAUDE.md files included, at
+  `xhigh` effort. Fix each finding that holds, and reject the others with evidence.
 
 **Development artifacts:**
 
