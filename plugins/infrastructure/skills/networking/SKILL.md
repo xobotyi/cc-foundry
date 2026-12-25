@@ -42,8 +42,8 @@ Three biases decide most calls:
 - **`flush ruleset` deletes every table on the host**, Docker's, firewalld's, and netavark's included, and no daemon
   notices until restart. `flush table <family> <name>` is the scoped form. `nft -c -f` parses; it knows nothing about
   interface names, runtime-populated sets, or a higher-priority table that drops first.
-- **A published Docker port never traverses the host `input` chain**; it is DNAT and passes `forward`. Operator rules go
-  in `DOCKER-USER` on the iptables backend. Under the nftables backend (Engine 29.0, experimental) there is no
+- **A published Docker port reached through DNAT never traverses the host `input` chain**; it passes `forward`. Operator
+  rules go in `DOCKER-USER` on the iptables backend. Under the nftables backend (Engine 29.0, experimental) there is no
   `DOCKER-USER` chain and no jump to it; a daemon switched between backends keeps the stale jump. Engine 28.0 blocks
   direct-routed access to unpublished ports through the `raw` table.
 - **On OPNsense and pfSense the order is floating, then group, then interface, and `quick` first-match is the default.**
