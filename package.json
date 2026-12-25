@@ -27,9 +27,9 @@
 		"@types/node": "^26.6.12",
 		"@types/turndown": "^5.0.6",
 		"@ver0/oxlint-config": "^2.0.4",
-		"rumdl": "0.4.1",
-		"typescript": "^7.0.2",
-		"vite-plus": "^1.11.0"
+		"rumdl": "0.4.4",
+		"typescript": "^7.1.2",
+		"vite-plus": "^1.12.0"
 	},
 	"resolutions": {
 		"tar": "^8.0.0"
