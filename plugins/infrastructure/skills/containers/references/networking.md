@@ -123,9 +123,8 @@ services:
 ```
 
 - Bind to `127.0.0.1` when the service should not be externally accessible
-- Docker port mapping bypasses `iptables`/`ufw` firewall rules by default — published ports are accessible from outside
-  the host regardless of firewall configuration
-- Use `DOCKER_IPTABLES=false` or configure `daemon.json` to prevent this
+- On a Linux host, do not rely on `ufw` to block a published port — see [Docker iptables
+  bypass](#docker-iptables-bypass)
 
 ## DNS and Service Discovery
 
@@ -171,14 +170,19 @@ container's own isolated network namespace. Services must listen on `0.0.0.0`.
 
 ### Docker iptables bypass
 
-Docker automatically installs iptables rules for port publishing. These rules bypass `ufw`, `firewalld`, and other host
-firewalls — published ports are accessible from the network regardless of firewall configuration.
+On a Linux host, Docker installs its own packet-filter rules for port publishing. On a bridge network, DNAT sends the
+traffic to the container through `FORWARD`, not through the host's `INPUT` chain, so the port rules of `ufw` do not see
+it.
 
 Mitigations:
 
 - Bind published ports to `127.0.0.1` and use a reverse proxy
-- Set `"iptables": false` in `/etc/docker/daemon.json` (requires manual network rule management)
 - Use `internal: true` on backend networks
+- Filter the port on the host. The **networking** skill owns these rules: the chain for each Docker firewall backend,
+  the port to match after DNAT, and the IPv6 case that `INPUT` does filter
+
+Never set `"iptables": false` in `/etc/docker/daemon.json` as a mitigation. Docker documents that it is likely to break
+container networking.
 
 ### DNS failures on default bridge
 

@@ -119,8 +119,8 @@ development, convenience, or "temporary" setups.
   Desktop.
 - **Use `macvlan` when containers need LAN presence** with unique MAC addresses. Use `ipvlan` when the switch limits MAC
   count.
-- **Bind published ports to `127.0.0.1`** when the service should not be externally accessible. Docker port mapping
-  bypasses host firewall rules.
+- **Bind published ports to `127.0.0.1`** when the service should not be externally accessible. Do not rely on `ufw` to
+  block the port: Docker's DNAT path bypasses the host's `INPUT` rules.
 - **Use `internal: true`** on backend Compose networks to prevent outbound internet access from database and cache
   containers.
 - **Bind services to `0.0.0.0` inside containers.** A service bound to `localhost` inside a container is unreachable

@@ -55,10 +55,13 @@ generators that share the kernel with it, and the pf-based appliances.
   rebuilds its tables from its own configuration. A separate table with its own base chains survives.
 - **ufw installs disabled** with incoming deny, forward deny, outgoing allow, and changes nothing until `ufw enable`.
   `ufw enable` and a service start flush its chains, which can drop the established session that ran the command.
-- **A published Docker port never traverses the host `input` chain.** Publishing is DNAT in the `nat` table, so the
-  packet is routed to the container and passes `forward`; `ufw deny 8080` reports success and the port answers from the
-  network (docker/for-linux issue 690, open since 2019). Operator rules go in `DOCKER-USER`, which `FORWARD` jumps to
-  before `DOCKER-FORWARD` and `DOCKER`; rules written into those two are rewritten by the daemon.
+- **A published Docker port reached through DNAT never traverses the host `input` chain.** The DNAT is in the `nat`
+  table, so the packet is routed to the container and passes `forward`; `ufw deny 8080` reports success and the port
+  answers from the network (docker/for-linux issue 690, open since 2019). Operator rules go in `DOCKER-USER`, which
+  `FORWARD` jumps to before `DOCKER-FORWARD` and `DOCKER`; rules written into those two are rewritten by the daemon.
+  DNAT has already run there, so `--dport` matches the container port; match the published port with `-m conntrack
+  --ctorigdstport`. Where the userland proxy serves a host IPv6 address for an IPv4-only bridge, there is no DNAT: the
+  connection ends at the host, and `input` filters it.
 - **Docker Engine 28.0 blocks direct-routed access to unpublished container ports** from other hosts on the LAN, with a
   drop in the `DOCKER` chain and rules in the `raw` table's `PREROUTING`, ahead of `filter`. Per-network
   `gateway_mode_ipv4` and `gateway_mode_ipv6` (`nat`, `nat-unprotected`, `routed`, `isolated`) restore or change it, and
