@@ -146,10 +146,11 @@ result, then a second rule that consumes it.
   expr: max_over_time(sum by (job) (rate(http_requests_total[5m]))[1h:])
 
 # GOOD — split into two rules
-- record: job:requests:rate5m
-  expr: sum by (job) (rate(http_requests_total[5m]))
-- record: job:requests:rate5m_max1h
-  expr: max_over_time(job:requests:rate5m[1h])
+# http_requests_total has the labels job, instance, method, status
+- record: job:http_requests:rate5m
+  expr: sum without (instance, method, status) (rate(http_requests_total[5m]))
+- record: job:http_requests:max1h_rate5m
+  expr: max_over_time(job:http_requests:rate5m[1h])
 ```
 
 ## Pitfalls

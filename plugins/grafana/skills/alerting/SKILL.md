@@ -183,7 +183,8 @@ Pre-compute frequently used or expensive queries; write the result as a new time
   stale evaluations.
 - Use `_over_time` instant queries (`max_over_time(my_metric[5m])`) instead of range + Reduce when feasible — alerts run
   as instant queries anyway.
-- Aggregate ratios correctly: record numerator and denominator separately, divide at query time. Never average a ratio.
+- Aggregate ratios correctly: aggregate the numerator and the denominator separately, then divide. Never aggregate a
+  ratio.
 
 For Loki, rule files use Prometheus-compatible YAML and the Loki ruler writes recorded metrics to a remote-write
 endpoint. Manage with `lokitool` (or Cortex predecessor for Loki < 3.1).

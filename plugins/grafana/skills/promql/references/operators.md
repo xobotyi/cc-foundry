@@ -235,10 +235,10 @@ count_values("version", build_version)
 
 ## `by` vs `without`
 
-Both reduce dimensions, opposite semantics:
+In a reduction such as `sum`, both remove dimensions, with opposite semantics:
 
 - `by (labels)` keeps **only** the listed labels
-- `without (labels)` keeps **everything except** the listed labels
+- `without (labels)` keeps **everything except** the listed labels and the metric name
 
 **Prefer `without`** for most aggregations — preserves labels like `job` and `instance` automatically, avoiding the trap
 of stripping useful labels when you meant to remove one dimension.
@@ -248,8 +248,9 @@ sum without (instance) (rate(http_requests_total[5m]))    # preserves job, metho
 sum by (job, method) (rate(http_requests_total[5m]))      # strips everything except job, method
 ```
 
-`by` is correct when you want to collapse to a known dimension set (e.g., recording rule defining output identity).
-`without` is correct when removing a noise dimension and keeping the rest.
+In a recording rule, always aggregate with `without`. Outside recording rules, use `by` when the output labels are
+fixed. In a reduction such as `sum`, `by` keeps only the labels you list: without `job` in the list, jobs that share the
+listed labels merge into one series, and a label added later is lost.
 
 **Special case:** classic histogram quantile aggregation always needs `le` preserved.
 

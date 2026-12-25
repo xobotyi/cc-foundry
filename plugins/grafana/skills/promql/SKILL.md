@@ -182,7 +182,8 @@ Instant vector → instant vector with fewer elements.
 
 - **`sum`**, **`avg`**, **`min`**, **`max`** — reduce across dimensions
 - **`count`** — number of series; **`group`** — value 1 per group
-- **`topk(k, v)`** / **`bottomk(k, v)`** — k largest/smallest; preserves labels
+- **`topk(k, v)`** / **`bottomk(k, v)`** — k largest/smallest; preserves labels, and `by`/`without` only set the groups
+  to pick from
 - **`stddev`**, **`stdvar`** — population statistics
 - **`quantile(φ, v)`** — quantile across series
 - **`count_values(label, v)`** — distribution of values
@@ -190,10 +191,10 @@ Instant vector → instant vector with fewer elements.
 **`by` vs `without`:**
 
 - `by (labels)` keeps **only** the listed labels
-- `without (labels)` keeps **everything except** the listed labels
+- `without (labels)` keeps **everything except** the listed labels and the metric name
 
-**Prefer `without`** for normal aggregations — preserves `job`, `instance`, and friends. Use `by` for a known output
-dimension set (typically recording rules).
+**Prefer `without`** — it keeps `job` and every label you did not name. In a recording rule, always aggregate with
+`without`. Outside recording rules, use `by` when the output labels are fixed.
 
 ```promql
 sum without (instance) (rate(http_requests_total[5m]))    # collapses instance, keeps job/method/status
@@ -411,7 +412,7 @@ Recording rule examples and ratio aggregation patterns: [`${CLAUDE_SKILL_DIR}/re
 
 ```yaml
 - alert: HighErrorRatio                   # CamelCase community convention
-  expr: |
+  expr: |2
       sum by (job) (rate(http_requests_total{status=~"5.."}[5m]))
     /
       sum by (job) (rate(http_requests_total[5m]))
@@ -450,8 +451,10 @@ Full alerting best practices, template variables, anti-patterns:
 
 - Follow `level:metric:operations` naming.
 - Build a hierarchy: per-instance rule first, then aggregate up. Strip `_total` after `rate()`.
+- Aggregate with `without` and name the labels to remove. `sum by (handler)` merges the jobs that share a handler.
 - Aggregate ratios by computing numerator and denominator separately.
 - No subqueries inside recording rules — split into two rules.
+- Write `expr: |2` where an operator line is indented less than the first line. With `|`, the file does not parse.
 
 **Writing alerting rules:**
 

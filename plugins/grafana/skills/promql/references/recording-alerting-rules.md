@@ -29,8 +29,9 @@ groups:
   - name: api-server-rules
     interval: 30s
     rules:
+      # http_requests_total has the labels job, instance, method, status
       - record: job:http_requests:rate5m
-        expr: sum by (job) (rate(http_requests_total[5m]))
+        expr: sum without (instance, method, status) (rate(http_requests_total[5m]))
 
       - alert: HighErrorRate
         expr: job:errors:ratio_rate5m > 0.05
@@ -60,7 +61,8 @@ The new series is identified by `record` plus all labels from the query result p
 Community convention `level:metric:operations`, each component encoding meaning:
 
 - **`level`** — aggregation level: which labels remain in the output. Common: `instance`, `job`, `cluster`,
-  `instance_path`, `job_path`, `code`. No aggregation → level matches the input.
+  `instance_path`, `job_path`, `code`. No aggregation → level matches the input. In a level name, `instance` stands for
+  `job` and `instance` together. Keep both labels on the series.
 - **`metric`** — metric name. Strip `_total` after `rate()` or `irate()` (`http_requests_total` → `http_requests`).
 - **`operations`** — operations applied, newest first. Shortcuts:
   - Omit `_sum` when other operations present (`sum()` is the default aggregation)
@@ -92,37 +94,43 @@ job:request_latency_seconds:histogram_quantile_p95_rate5m   # 95th percentile fr
 ```yaml
 - record: instance_path:requests:rate5m
   expr: rate(requests_total[5m])
+
+- record: instance_path:request_failures:rate5m
+  expr: rate(request_failures_total[5m])
 ```
 
 ### Layer 2: aggregate up
 
 ```yaml
-- record: path:requests:rate5m
+- record: job_path:requests:rate5m
   expr: sum without (instance) (instance_path:requests:rate5m)
 ```
 
 `sum without (instance)` removes one label, preserves the rest — result still carries `job`, `path`, and others.
+
+Write `expr: |2` where an operator line is indented less than the first line, as in the ratio rules below. With `|`,
+YAML takes the indentation from the first line, and the file does not parse.
 
 ### Layer 3: ratio (per-instance first, then aggregate)
 
 ```yaml
 # Per-instance ratio
 - record: instance_path:request_failures_per_requests:ratio_rate5m
-  expr: |
+  expr: |2
       instance_path:request_failures:rate5m
     /
       instance_path:requests:rate5m
 
 # Aggregate numerator and denominator separately, then divide
-- record: path:request_failures_per_requests:ratio_rate5m
-  expr: |
+- record: job_path:request_failures_per_requests:ratio_rate5m
+  expr: |2
       sum without (instance) (instance_path:request_failures:rate5m)
     /
       sum without (instance) (instance_path:requests:rate5m)
 
 # Strip path too — promote to job level
 - record: job:request_failures_per_requests:ratio_rate5m
-  expr: |
+  expr: |2
       sum without (instance, path) (instance_path:request_failures:rate5m)
     /
       sum without (instance, path) (instance_path:requests:rate5m)
@@ -141,7 +149,7 @@ job:request_latency_seconds:histogram_quantile_p95_rate5m   # 95th percentile fr
   expr: rate(request_latency_seconds_sum[5m])
 
 - record: instance_path:request_latency_seconds:mean5m
-  expr: |
+  expr: |2
       instance_path:request_latency_seconds_sum:rate5m
     /
       instance_path:request_latency_seconds_count:rate5m
@@ -152,11 +160,12 @@ Note `mean5m` — "mean" replaces "rate" when the result is a per-period average
 ### Histogram quantile recording rule
 
 ```yaml
+# the buckets have the labels job, instance, method, le; `without` keeps `le`
 - record: job:http_request_duration_seconds:histogram_quantile_p95_rate5m
   expr: |
     histogram_quantile(
       0.95,
-      sum by (job, le) (rate(http_request_duration_seconds_bucket[5m]))
+      sum without (instance, method) (rate(http_request_duration_seconds_bucket[5m]))
     )
 ```
 
@@ -282,7 +291,7 @@ Aim for "every page is actionable." Alert fires and nothing to do → delete it.
 
 ```yaml
 - alert: HighErrorRatio
-  expr: |
+  expr: |2
       sum by (job) (rate(http_requests_total{status=~"5.."}[5m]))
     /
       sum by (job) (rate(http_requests_total[5m]))
@@ -361,10 +370,11 @@ Subqueries are expensive — re-run the inner expression every evaluation. Split
 
 ```yaml
 # GOOD
-- record: job:requests:rate5m
-  expr: sum by (job) (rate(http_requests_total[5m]))
-- record: job:requests:rate5m_max1h
-  expr: max_over_time(job:requests:rate5m[1h])
+# http_requests_total has the labels job, instance, method, status
+- record: job:http_requests:rate5m
+  expr: sum without (instance, method, status) (rate(http_requests_total[5m]))
+- record: job:http_requests:max1h_rate5m
+  expr: max_over_time(job:http_requests:rate5m[1h])
 ```
 
 ### Recording rule level doesn't match labels
@@ -414,9 +424,10 @@ Average of per-instance ratios is meaningless. Aggregate numerator and denominat
 
 ```yaml
 # GOOD
-- record: job:error_ratio:rate5m
-  expr: |
-      sum by (job) (instance:errors:rate5m)
+# both inputs have the labels job, instance
+- record: job:errors_per_requests:ratio_rate5m
+  expr: |2
+      sum without (instance) (instance:errors:rate5m)
     /
-      sum by (job) (instance:requests:rate5m)
+      sum without (instance) (instance:requests:rate5m)
 ```
