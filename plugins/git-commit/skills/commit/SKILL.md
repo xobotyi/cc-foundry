@@ -103,7 +103,7 @@ Run this pipeline during the work. Do not save it for the end of the task.
 - An uncommitted tree holds no unit. A reviewer cannot read it. `git bisect` cannot use it.
 - A tree with many units at entry shows a planning fault. Interleaved work splits badly. Split what separates cleanly.
   Then plan the change list before the next task.
-- The `coding` skill of `the-coder` gives the change list and the size checkpoint.
+- If the session has the `coding` skill of `the-coder`, take the change list and the size checkpoint from it.
 
 ## Pipeline
 
