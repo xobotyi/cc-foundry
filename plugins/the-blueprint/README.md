@@ -177,7 +177,7 @@ approves the complete draft, every item in a batch included.
 
 Standalone skill — not a DRAFT pipeline stage, but the terminus `tasks` hands off to, and a direct entry point for items
 that never came through the pipeline. Sizing and dependencies belong to `tasks`; field discovery, link types, and query
-syntax belong to the tracker's own skill.
+syntax come from the tracker's own tools.
 
 **Use when:** Writing or reviewing any tracked work item — bugs, features, chores — from a task breakdown (pipeline
 mode) or standalone.
@@ -211,21 +211,6 @@ which decisions govern the code it is about to change.
 **Use when:** A decision is made, changed, or retired; code an ADR governs changes or disappears; or a task conflicts
 with a recorded decision. Inside the DRAFT pipeline, alignment hands each settled decision to this skill.
 
-### youtrack
-
-YouTrack behavior as an agent meets it, rather than a restatement of the API reference: what a project configures rather
-than fixes, what a write changes besides the field it names, and which failures report success. It covers discovering a
-project's fields before writing to them, typing a custom field write, sending a query the server receives whole, moving
-a state by its transition name, recording time through work items, linking by link type, applying commands with a
-pre-flight and a read-back, and treating a tag as impermanent. The failure modes are the point: a create that applies
-the issue and drops the field writes, a command answering 200 with an empty body, a guard that refuses a transition the
-option list still offers, an empty result that proves nothing. Depth sits in two references — the query grammar and the
-command forms — because both are languages the agent writes from memory and both fail quietly.
-
-**Use when:** Anything touches YouTrack — creating, searching, updating, linking, tagging, or connecting a client to an
-instance. Alongside task-creation for issue creation: task-creation owns what the item says, youtrack owns how the
-tracker takes it.
-
 ### diagramming
 
 Technical diagram creation with visual design principles. Covers format selection (Excalidraw for precise spatial
@@ -248,9 +233,8 @@ Discovery is optional — start there to stress-test an idea, or skip to alignme
 well-understood. Research is also optional — invoke when objective codebase findings are needed.
 
 task-creation is standalone — the endpoint of the pipeline, but also invocable directly for writing or reviewing a
-single item without the full DRAFT flow. The boundary between the three work-item skills is fixed: tasks decides how the
-work is cut up, task-creation decides what each item says, and a tracker skill — youtrack for YouTrack — decides how the
-tracker is driven.
+single item without the full DRAFT flow. The boundary between the two work-item skills is fixed: tasks decides how the
+work is cut up, and task-creation decides what each item says.
 
 diagramming is a cross-cutting companion — not a pipeline stage. Invoke alongside alignment or frame when creating
 visual artifacts, or standalone for any diagramming task.
