@@ -58,8 +58,9 @@ provisioning ships fixed dashboards.
   now `gcx`. Don't adopt for new work.
 - **Grafonnet** is deprecated for new work; use the Foundation SDK.
 - **API keys** are deprecated; use service account tokens.
-- **`/api/dashboards/db`** is legacy; use `/apis/dashboard.grafana.app/v1/...` where the new API supports the case
-  (especially dashboards v2 / dynamic dashboards).
+- **`/api/dashboards/db`** is legacy; use `/apis/dashboard.grafana.app/<version>/...`. The version names the schema of
+  `spec`. On Grafana 13.0 and later, `v1` is the classic model and `v2` is dashboards v2 (dynamic dashboards). Grafana
+  12 has only beta and alpha versions; `GET /apis/dashboard.grafana.app` lists the versions that an instance serves.
 
 ## File provisioning
 
@@ -127,8 +128,9 @@ providers:
 
 `foldersFromFilesStructure: true` maps subdirectory names to Grafana folders. Nested folders not supported.
 
-Dashboard JSON must use the Kubernetes-style format for dashboards v2 / dynamic dashboards
-(`apiVersion: dashboard.grafana.app/v1`).
+A dashboard file holds the plain classic JSON model or, from Grafana 12.4, a Kubernetes-style resource. Dashboards v2
+(dynamic dashboards) must use the Kubernetes-style format: `apiVersion: dashboard.grafana.app/v2` on Grafana 13.0 and
+later.
 
 ### Alerting shape
 
@@ -172,6 +174,9 @@ GET    /apis/dashboard.grafana.app/v1/namespaces/<ns>/dashboards/<uid>
 GET    /apis/dashboard.grafana.app/v1/namespaces/<ns>/dashboards?limit=100
 DELETE /apis/dashboard.grafana.app/v1/namespaces/<ns>/dashboards/<uid>
 ```
+
+The paths show `v1`, whose `spec` is the classic model. Write the version that the instance serves for the schema you
+send.
 
 Namespace is `default` for single-org Grafana, `stack-<id>` for Grafana Cloud. Use pagination's `metadata.continue`
 token for list endpoints.

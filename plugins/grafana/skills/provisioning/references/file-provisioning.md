@@ -173,7 +173,7 @@ request:
 }
 ```
 
-Kubernetes-style (required for dashboards v2 / dynamic dashboards):
+Kubernetes-style, with the classic model in `spec` (`v1` from Grafana 13.0, `v1beta1` on 12.4):
 
 ```json
 {
@@ -184,10 +184,13 @@ Kubernetes-style (required for dashboards v2 / dynamic dashboards):
   },
   "spec": {
     "title": "Dashboard title",
-    "panels": [...]
+    "panels": []
   }
 }
 ```
+
+Dashboards v2 (dynamic dashboards) must use the Kubernetes-style format: `apiVersion: dashboard.grafana.app/v2` on
+Grafana 13.0 and later. Their `spec` has `elements` and `layout` in place of `panels`.
 
 ### `foldersFromFilesStructure`
 
