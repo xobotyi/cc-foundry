@@ -33,8 +33,14 @@ groups:
       - record: job:http_requests:rate5m
         expr: sum without (instance, method, status) (rate(http_requests_total[5m]))
 
+      - record: job:http_errors_per_requests:ratio_rate5m
+        expr: |2
+            sum without (instance, method, status) (rate(http_requests_total{status=~"5.."}[5m]))
+          /
+            job:http_requests:rate5m
+
       - alert: HighErrorRate
-        expr: job:errors:ratio_rate5m > 0.05
+        expr: job:http_errors_per_requests:ratio_rate5m > 0.05
         for: 10m
         labels:
           severity: page
