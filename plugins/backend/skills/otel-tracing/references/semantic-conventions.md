@@ -65,7 +65,8 @@ enables cross-service analysis without learning each library's custom attribute 
 
 **Status rules:**
 
-- 4xx → set `Error` for client spans (server rejected our request)
+- 4xx → set `Error` for client spans (server rejected our request), unless the caller expects that status, as an
+  existence check expects a 404
 - 5xx → set `Error`
 
 ### HTTP Span Example

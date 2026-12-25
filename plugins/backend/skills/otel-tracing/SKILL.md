@@ -68,9 +68,11 @@ SpanKind tells backends how to assemble the trace tree. Set it correctly.
 ### Span Status
 
 - `Unset` — No error. Default — do not change on success.
-- `Error` — Operation failed. When an error occurs; include description.
+- `Error` — Operation failed. Include a description only when it adds to `error.type` and the status code.
 - `Ok` — Explicitly successful. Only to override a previous `Error`; rarely needed.
 - Leave status `Unset` on success — it already means "no error"
+- On an HTTP server span, leave a 4xx response `Unset`. On a client span, set `Error`, unless the caller expects that
+  status, as an existence check expects a 404
 - `Ok` is a "final call" — once set, subsequent `Error` attempts are ignored
 - Instrumentation libraries SHOULD NOT set `Ok` — leave to application code
 
