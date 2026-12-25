@@ -1,9 +1,9 @@
 ---
 name: phpunit
 description: >-
-  PHPUnit testing framework conventions and practices. Invoke whenever task involves any
-  interaction with PHPUnit — writing tests, configuring PHPUnit, data providers, mocking,
-  assertions, debugging test failures, or coverage.
+  PHPUnit testing framework conventions and practices. Invoke whenever task involves any interaction with PHPUnit —
+  writing class-based tests, configuring PHPUnit, data providers, mocking, assertions, debugging test failures, or
+  coverage. Function-style tests in a Pest project belong to the pest skill.
 ---
 
 # PHPUnit
@@ -466,7 +466,8 @@ Good: "createMock → createStub (no expects() call, stub is sufficient)"
 
 ## Integration
 
-The **php** skill governs language choices; this skill governs PHPUnit testing decisions. The **coding** skill governs
-workflow (discovery, planning, verification).
+The **php** skill governs language choices; this skill governs class-based PHPUnit tests. The **pest** skill governs
+function-style tests in a project that uses Pest (`pestphp/pest` in `composer.json`, or a `tests/Pest.php`). The
+**coding** skill governs workflow (discovery, planning, verification).
 
 **Test behavior, not implementation. When in doubt, mock less.**
