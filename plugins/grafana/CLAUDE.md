@@ -31,5 +31,6 @@ instrumenting code; `grafana/promql` owns PromQL and Prometheus rule files.
 ## Conventions
 
 - Grafana doc sources use `latest` channel URLs — tracks the stable line without per-version edits
-- V2 dashboard schema sources pin to `v12.1`, the only channel carrying the full sub-page set
+- The V2 dashboard schema source is the CUE file of a released Grafana tag, because the documentation pages describe the
+  older `v2alpha1` shapes
 - VictoriaMetrics sources are single pages on docs.victoriametrics.com with a per-topic anchor

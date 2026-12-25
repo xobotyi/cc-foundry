@@ -92,8 +92,9 @@ Six top-level concerns:
 - **`links`** — dashboard-level links (top of dashboard or controls menu).
 
 Two schemas. **Classic** is the historical default and what grafana.com dashboards use. **V2 Resource**
-(Kubernetes-style `apiVersion: dashboard.grafana.app/v2beta1`) supports advanced layouts and conditional rendering and
-is the preferred format for new dashboards-as-code. See `json-model.md` for both schemas and the full panel object spec.
+(Kubernetes-style `apiVersion: dashboard.grafana.app/v2`, Grafana 13.0 and later) supports advanced layouts and
+conditional rendering and is the preferred format for new dashboards-as-code. See `json-model.md` for both schemas and
+the full panel object spec.
 
 ## Panel selection
 
@@ -206,8 +207,8 @@ Prometheus/InfluxDB, Lucene for Elasticsearch, glob for Graphite). Use `${var:ra
   `:date:iso` (other formats use browser time).
 - **Multi-property variables** (custom JSON, some query types) — define once, reference properties as `${var.aws}`,
   `${var.azure}`. Prefer over parallel variables for the same concept.
-- **`skipUrlSync: true`** when the variable shouldn't be URL-overridable (sensitive values, shared dashboards).
-  Constants default to this.
+- **`skipUrlSync: true`** when the variable shouldn't be URL-overridable (sensitive values, shared dashboards),
+  and for each constant.
 - **Repeating panels** — set `Repeat by variable` to a multi-value variable. `Horizontal` panels can't share a row with
   non-repeating panels; `Vertical` matches the source panel's width. Put the variable in the panel title (`CPU — $host`)
   for clarity.
