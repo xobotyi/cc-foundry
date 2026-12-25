@@ -11,7 +11,7 @@ HTTP servers, databases, APIs — anything where a human or system expects an im
 
 **Key metrics:**
 
-- **Request rate:** `http_requests_total{method, status, handler}`
+- **Requests:** `http_requests_total` with the labels `method`, `status`, and `handler`
 - **Errors:** `http_requests_total` with a 5xx `status`, or a separate `http_errors_total`
 - **Latency:** `http_request_duration_seconds` (histogram)
 - **In-progress:** `http_requests_in_progress` (gauge)
