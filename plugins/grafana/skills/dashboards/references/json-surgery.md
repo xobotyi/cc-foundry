@@ -177,8 +177,8 @@ referencing its key; deleting one requires removing both. See `json-model.md` fo
 
 ## Live instances
 
-When the dashboard lives in a Grafana instance rather than a file: `gcx resources get dashboards -o json` pipes into
-every mapping recipe above, and `gcx resources edit <kind>/<uid> -p '<patch>'` applies server-side JSON patches without
-a full rewrite — see the `provisioning` skill's gcx reference. If the official Grafana MCP server (`mcp-grafana`) is
-available, prefer its context-window tools — `get_dashboard_summary`, `get_dashboard_property` (JSONPath), and the
-dashboard patch tool — over fetching full dashboard JSON.
+When the dashboard lives in a Grafana instance rather than a file:
+`gcx resources get dashboards/<uid> -o json > dash.json` saves one Kubernetes-style resource for the recipes above. To
+change the dashboard, edit a pulled file and push it back — see the `provisioning` skill's gcx reference. If the
+official Grafana MCP server (`mcp-grafana`) is available, prefer its context-window tools — `get_dashboard_summary`,
+`get_dashboard_property` (JSONPath), and the dashboard patch tool — over fetching full dashboard JSON.

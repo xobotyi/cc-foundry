@@ -251,12 +251,8 @@ gcx resources get dashboards -o json | jq '.items | map({
 })'
 ```
 
-Edit a single resource via JSON patch:
-
-```bash
-gcx resources edit dashboards.v1.dashboard.grafana.app/old-dashboard \
-  -p '{"spec":{"tags":["deprecated"]}}'
-```
+`gcx resources edit <kind>/<name>` opens the resource in an editor and takes no patch argument. For a scripted change,
+pull the resource, change the file, and push it back.
 
 Delete one or more resources:
 
