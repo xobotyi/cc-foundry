@@ -163,25 +163,42 @@ try (scope = span.makeCurrent()) {
 ### Async Producer/Consumer
 
 ```text
-// Producer: create span and inject context into message
-span = tracer.startSpan("send",
+destination = "orders"  // RabbitMQ default exchange: the routing key is the queue name
+
+// Producer: create span and inject its context into the message
+span = tracer.startSpan("publish " + destination,
     kind: PRODUCER,
-    attributes: { "messaging.destination.name": queue }
+    attributes: {
+        "messaging.system.name": "rabbitmq",
+        "messaging.operation.name": "publish",
+        "messaging.operation.type": "send",
+        "messaging.destination.name": destination
+    }
 )
 try (scope = span.makeCurrent()) {
-    propagator.inject(context, message.headers, setter)
-    queue.send(message)
+    propagator.inject(currentContext(), message.headers, setter)
+    channel.publish(destination, message)
 } finally {
     span.end()
 }
 
-// Consumer: extract context and link or parent
-extractedContext = propagator.extract(context, message.headers, getter)
-span = tracer.startSpan("process",
+// Consumer: extract the context and use it as the parent
+extractedContext = propagator.extract(rootContext(), message.headers, getter)
+span = tracer.startSpan("process " + destination,
     kind: CONSUMER,
-    links: [Link(extractedContext)],  // or parent: extractedContext
-    attributes: { "messaging.destination.name": queue }
+    parent: extractedContext,
+    attributes: {
+        "messaging.system.name": "rabbitmq",
+        "messaging.operation.name": "process",
+        "messaging.operation.type": "process",
+        "messaging.destination.name": destination
+    }
 )
+try (scope = span.makeCurrent()) {
+    process(message)
+} finally {
+    span.end()
+}
 ```
 
 ### Batch Processing with Links
@@ -189,13 +206,22 @@ span = tracer.startSpan("process",
 When a consumer processes multiple messages at once, link to each producer:
 
 ```text
-links = messages.map(msg =>
-    Link(propagator.extract(context, msg.headers, getter))
-)
-span = tracer.startSpan("process_batch",
+links = messages
+    .map(msg => spanContextOf(propagator.extract(rootContext(), msg.headers, getter)))
+    .filter(spanContext => spanContext != null && spanContext.isValid())  // no link without trace headers
+    .map(spanContext => Link(spanContext))
+span = tracer.startSpan("process " + destination,
     kind: CONSUMER,
-    links: links
+    links: links,
+    attributes: {
+        "messaging.system.name": "rabbitmq",
+        "messaging.operation.name": "process",
+        "messaging.operation.type": "process",
+        "messaging.destination.name": destination,
+        "messaging.batch.message_count": messages.length
+    }
 )
+// make the span current, process the batch, and end the span, as above
 ```
 
 ## Library Instrumentation Rules

@@ -43,7 +43,8 @@ Attributes are key-value pairs that annotate a span with metadata about the oper
 - **HTTP server** — `http.request.method`, `url.path`, `url.scheme`, `http.route`, `http.response.status_code`
 - **HTTP client** — `http.request.method`, `url.full`, `server.address`, `server.port`, `http.response.status_code`
 - **Database** — `db.system.name`, `db.namespace`, `db.operation.name`, `db.query.text`
-- **Messaging** — `messaging.system`, `messaging.operation.type`, `messaging.destination.name`
+- **Messaging** — `messaging.system.name`, `messaging.operation.name`, `messaging.operation.type`,
+  `messaging.destination.name`
 - **General** — `error.type`, `server.address`, `server.port`, `network.protocol.version`
 
 ## Events

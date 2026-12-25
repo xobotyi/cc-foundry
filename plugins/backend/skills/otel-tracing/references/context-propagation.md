@@ -8,7 +8,8 @@ isolated spans — no distributed trace.
 1. **Sender** creates a span, makes it current, and **injects** context into the outgoing carrier (HTTP headers, message
    metadata)
 2. **Carrier** transports the serialized context across the network
-3. **Receiver** **extracts** context from the incoming carrier and uses it as the parent for new spans
+3. **Receiver** **extracts** context from the incoming carrier, as the parent of the new span or, for a message, as a
+   link
 
 ```text
 Service A                    Network               Service B
@@ -70,7 +71,7 @@ extractedContext = propagator.extract(context, carrier, getter)
 ```
 
 - Call extract BEFORE creating the server/consumer span
-- Use the extracted context as parent for the new span
+- Use the extracted context as parent for the new span. A message consumer can link to it instead
 - The getter reads key-value pairs from the carrier
 
 ### Composite Propagator
