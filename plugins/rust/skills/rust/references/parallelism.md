@@ -30,7 +30,7 @@ one core and starves the runtime's other tasks. Async gives concurrency over I/O
 | Recursive divide-and-conquer (sort, tree) | `rayon::join` / `rayon::scope`  | Fork-join + work-stealing fills cores  |
 | A few long-lived heterogeneous workers    | `std::thread::spawn` + channels | Distinct roles, not uniform data       |
 | Parallel work that borrows stack locals   | `std::thread::scope`            | Borrows non-`'static` locals safely    |
-| Thousands of sockets / requests / files   | async / Tokio                   | I/O-bound, see `references/async.md`   |
+| Thousands of sockets / requests           | async / Tokio                   | I/O-bound, see `references/async.md`   |
 | One bounded CPU job inside an async app   | `spawn_blocking`                | Keeps the CPU loop off runtime workers |
 | Parallel or many CPU jobs in an async app | a rayon pool                    | Bounds the threads that compute        |
 
@@ -353,7 +353,7 @@ back.
 - **The work is small.** Spawning threads or even a rayon split costs more than the computation for tiny inputs. A
   serial `.iter()` over a few hundred cheap items beats `par_iter` once thread-coordination overhead dominates. Measure
   first.
-- **The work is I/O-bound, not CPU-bound.** Waiting on sockets, disks, or a database is not faster with more threads
+- **The work is I/O-bound, not CPU-bound.** Waiting on sockets or a database is not faster with more threads
   spinning on cores -- that is the async/Tokio domain (`references/async.md`).
 - **The task is inherently sequential.** A fold with a non-associative dependency on the previous result (a running
   parser state, a Markov step) cannot be split; forcing it parallel produces wrong answers or needs so much locking the

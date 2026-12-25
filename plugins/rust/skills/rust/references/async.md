@@ -53,11 +53,11 @@ operations), not parallel CPU throughput. For parallel CPU throughput, use threa
 
 ## Runtime Selection (2026)
 
-- **Tokio** - the default for servers, network services, and anything doing many concurrent I/O operations. The most
-  widely used runtime, surpassing all others in usage combined. It ships a multi-threaded work-stealing runtime plus a
-  single-threaded variant, async versions of the standard library's I/O, timers, and synchronization primitives, and the
-  largest ecosystem (axum, tonic, reqwest, sqlx all target it). Scaffold new async services on Tokio unless a specific
-  constraint dictates otherwise.
+- **Tokio** - the default for servers, network services, and anything doing many concurrent network I/O operations. The
+  most widely used runtime, surpassing all others in usage combined. It ships a multi-threaded work-stealing runtime
+  plus a single-threaded variant, async versions of the standard library's I/O, timers, and synchronization primitives,
+  and the largest ecosystem (axum, tonic, reqwest, sqlx all target it). Scaffold new async services on Tokio unless a
+  specific constraint dictates otherwise.
 - **async-std** - deprecated. Do not scaffold new code on it; migrate off it when touching old code. Route async work
   through Tokio (or, for libraries, stay runtime-agnostic over the `Future` trait and the `futures` crate).
 - **smol / embedded executors** - niche. Reasonable only for tiny binaries or `no_std`/embedded targets where Tokio's
@@ -184,8 +184,8 @@ async fn query_legacy(conn: LegacyConn, id: u64) -> Row {
 ```
 
 `spawn_blocking` moves the work to a dedicated thread pool sized for blocking work, so it does not occupy an async
-worker. Tokio's file I/O is itself implemented on `spawn_blocking` under the hood (operating systems generally do not
-provide truly async file APIs), so for heavy file workloads a plain thread pool is no worse than Tokio.
+worker. Tokio's file I/O is itself implemented on `spawn_blocking` under the hood, so for heavy file workloads a plain
+thread pool is no worse than Tokio.
 
 `spawn_blocking` is for work that **waits** (blocking I/O, blocking FFI) and for one bounded CPU job. It is the wrong
 tool for parallel compute or many CPU jobs at once - see the next footgun.
@@ -329,20 +329,19 @@ than a hand-rolled `select!`.
 Async is not free: it colors functions (`async` propagates up the call graph), pulls in a runtime, complicates
 backtraces, and introduces every footgun above. Choose the model from the workload first; do not default to async.
 
-| Workload                               | Use                     | Why                                             |
-| :------------------------------------- | :---------------------- | :---------------------------------------------- |
-| CPU-bound compute (parse, hash, image) | threads / rayon         | Async gives zero parallel speedup for CPU work  |
-| Reading a lot of files                 | plain thread pool       | OSes lack async file APIs; Tokio is no faster   |
-| One request / a single blocking call   | sync std / blocking lib | No concurrency to exploit; async adds only cost |
-| A few concurrent blocking I/O tasks    | OS threads              | Simpler than a runtime for low task counts      |
-| Thousands of concurrent I/O operations | async / Tokio           | One runtime juggles huge numbers in flight      |
+- **CPU-bound compute (parse, hash, image)** - threads / rayon. Async gives zero parallel speedup for CPU work
+- **Reading a lot of files** - plain thread pool
+- **One request / a single blocking call** - sync std / blocking lib. No concurrency to exploit; async adds only cost
+- **A few concurrent blocking I/O tasks** - OS threads. Simpler than a runtime for low task counts
+- **Thousands of concurrent network I/O operations** - async / Tokio. One runtime juggles huge numbers in flight
 
 The decision tree:
 
 1. Is the work CPU-bound? -> threads or rayon. Stop. (See `${CLAUDE_SKILL_DIR}/references/parallelism.md`.)
 2. Is it trivial sequential I/O (one request, a few files)? -> sync `std` or a blocking library. Stop.
-3. Is it a small number of concurrent blocking tasks? -> spawn OS threads. Stop.
-4. Is it many concurrent I/O operations where a thread-per-task model would be wasteful? -> async / Tokio.
+3. Is it a small number of concurrent blocking tasks, or many files to read? -> OS threads, in a pool for many files.
+   Stop.
+4. Is it many concurrent network I/O operations where a thread-per-task model would be wasteful? -> async / Tokio.
 
 Only step 4 justifies async. If you need both async I/O and heavy CPU work in one program, mix the models: Tokio for the
 I/O, rayon for the compute, bridged with a channel (Footgun 3).

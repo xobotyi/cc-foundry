@@ -121,10 +121,10 @@ interchangeable:**
 - **CPU-bound / multicore compute** (parsing, hashing, image processing, number crunching) -> OS threads or **rayon**
   (`par_iter`). **Never reach for async here** — async provides zero parallel speedup for CPU work; it only interleaves
   tasks at `.await` points on (often) a single logical flow.
-- **Many concurrent I/O operations** (thousands of sockets, requests, file handles) -> **async / Tokio**. Async wins by
+- **Many concurrent network I/O operations** (thousands of sockets, requests) -> **async / Tokio**. Async wins by
   not blocking a thread while waiting on I/O, letting one runtime juggle huge numbers of in-flight operations.
-- **A handful of blocking I/O tasks** -> plain threads are simpler than dragging in an async runtime; use async only
-  when the concurrency count makes a thread-per-task model wasteful.
+- **A handful of blocking I/O tasks, or many files to read** -> plain threads are simpler than dragging in an async
+  runtime; use async only when the concurrency count makes a thread-per-task model wasteful.
 
 Further rules once the model is chosen:
 
