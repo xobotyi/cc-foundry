@@ -50,14 +50,19 @@ in backends.
 
 - `SELECT users`, `INSERT orders`
 
+**Messaging span names** follow: `{messaging.operation.name} {destination}`:
+
+- `publish orders`, `process orders`
+
 ## SpanKind
 
 SpanKind describes the relationship between spans in a trace. It tells backends how to assemble the trace tree.
 
 - `SERVER` (Incoming, Request/response) — HTTP handler, gRPC server method
 - `CLIENT` (Outgoing, Request/response) — HTTP client call, DB query, gRPC call
-- `PRODUCER` (Outgoing, Fire-and-forget) — Enqueue message, schedule job
-- `CONSUMER` (Incoming, Deferred processing) — Dequeue message, process job
+- `PRODUCER` (Outgoing, Fire-and-forget) — Send a message that carries the context of this span, schedule job
+- `CONSUMER` (Incoming, Deferred processing) — Process message, run job. A call that only pulls messages from
+  the broker is `CLIENT`
 - `INTERNAL` (Neither, In-process) — Business logic, computation
 
 **Rules:**

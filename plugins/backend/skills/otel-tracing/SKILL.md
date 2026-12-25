@@ -51,8 +51,8 @@ SpanKind tells backends how to assemble the trace tree. Set it correctly.
 
 - `SERVER` (Incoming) — HTTP handler, gRPC server method
 - `CLIENT` (Outgoing) — HTTP client call, DB query, gRPC call
-- `PRODUCER` (Outgoing) — Enqueue message, schedule job
-- `CONSUMER` (Incoming) — Dequeue message, process job
+- `PRODUCER` (Outgoing) — Send a message that carries the context of this span, schedule job
+- `CONSUMER` (Incoming) — Process message, run job. A call that only pulls messages from the broker is `CLIENT`
 - `INTERNAL` (Neither) — In-process business logic, computation
 - A single span MUST NOT serve more than one purpose
 - Create a new span before injecting context for outgoing calls
@@ -124,7 +124,8 @@ trace.
 
 1. **Sender** creates a span, makes it current, **injects** context into outgoing carrier (HTTP headers, message
    metadata)
-2. **Receiver** **extracts** context from incoming carrier and uses it as parent for new spans
+2. **Receiver** **extracts** context from incoming carrier and uses it as parent for new spans. A message consumer can
+   link to it instead
 
 - Call inject AFTER creating the outgoing CLIENT or PRODUCER span
 - Call extract BEFORE creating the server/consumer span
@@ -232,8 +233,9 @@ learning custom attribute names.
 - HTTP server spans: kind `SERVER`, name `{METHOD} {http.route}`, never full URI path
 - HTTP client spans: kind `CLIENT`, name `{METHOD}`
 - Database spans: kind `CLIENT`, name `{operation} {target}`, always sanitize queries
-- Messaging producer: kind `PRODUCER`, name `{destination} publish`
-- Messaging consumer: kind `CONSUMER`, name `{destination} process`
+- Messaging spans: name `{messaging.operation.name} {destination}`, with the operation name of the messaging system,
+  such as `publish orders` or `process orders`. The span whose context goes into the message is kind `PRODUCER`, and the
+  span that processes the message is kind `CONSUMER`
 
 See `${CLAUDE_SKILL_DIR}/references/semantic-conventions.md` for required/recommended attributes per domain, status
 mapping rules, and general conventions.

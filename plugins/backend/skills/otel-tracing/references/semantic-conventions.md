@@ -125,25 +125,31 @@ attributes:
 
 ## Messaging Spans
 
+**Span name:** `{messaging.operation.name} {destination}` (e.g., `publish orders`). The destination is
+`messaging.destination.template` when one exists, otherwise a low-cardinality `messaging.destination.name`. Leave it out
+when neither applies, as for a temporary queue.
+
+- `messaging.system.name` (required) — e.g., `"kafka"`, `"rabbitmq"`. Before version 1.45 of the conventions, the
+  attribute is `messaging.system`
+- `messaging.operation.name` (required) — the name that the messaging system uses, e.g., `"publish"` for RabbitMQ,
+  `"send"` for Kafka, `"poll"`, `"ack"`
+- `messaging.operation.type` — one of `create`, `send`, `receive`, `process`, `settle`
+- `messaging.destination.name` — e.g., `"orders"`, when all messages of the span share the destination
+- `messaging.batch.message_count` — on a batch operation
+
 ### Producer Spans
 
-**Span kind:** `PRODUCER`
-
-**Span name:** `{destination} publish` (e.g., `orders publish`)
-
-- `messaging.system` — e.g., `"kafka"`, `"rabbitmq"`
-- `messaging.destination.name` — e.g., `"orders"`
-- `messaging.operation.type` — e.g., `"publish"`
+- **One message per send** — one span, kind `PRODUCER`, type `send`. Inject its context into the message.
+- **Batch send** — one `create` span per message, kind `PRODUCER`, whose context goes into the message, and one `send`
+  span for the batch, kind `CLIENT`, with links to the `create` spans. Never inject the context of that `send` span.
+- **Message that already has a creation context** — keep that context in the message. The `send` span is kind `CLIENT`,
+  with a link to it.
 
 ### Consumer Spans
 
-**Span kind:** `CONSUMER`
-
-**Span name:** `{destination} process` (e.g., `orders process`)
-
-- `messaging.system` — e.g., `"kafka"`
-- `messaging.destination.name` — e.g., `"orders"`
-- `messaging.operation.type` — e.g., `"process"`
+- **Processing** — kind `CONSUMER`, type `process`.
+- **Pulling from the broker** (`poll`, `receive`) — kind `CLIENT`, type `receive`.
+- **Settling** (`ack`, `nack`) — kind `CLIENT`, type `settle`.
 
 **For batch consumers:** Create one span per batch with links to each producer span.
 
