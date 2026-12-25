@@ -150,7 +150,8 @@ four. Model prose tends to name its subject again in every sentence, and a page 
 facts. Under the cap Claude carries a subject with a pronoun, joins two sentences that share one, or opens on the actor
 or the condition.
 
-**Activate:** `/config` → **Output style** → **AI Engineer** (or set `"outputStyle": "AI Engineer"` in settings)
+**Activate:** `/config` → **Output style** → **AI Engineer** (or set `"outputStyle": "ai-helpers:AI Engineer"` in
+settings)
 
 ## Skill Relationships
 

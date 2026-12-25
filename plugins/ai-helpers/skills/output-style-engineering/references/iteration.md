@@ -18,6 +18,9 @@ A style can load into the picker and statusline without its body reaching the sy
 first response"), run `claude -p "say ok"`, check for the marker, remove it. Until the canary passes, no body edit can
 help — the body being edited is not in the prompt.
 
+When the marker is missing, compare the `outputStyle` value with the style's `name` first. The letter case must match,
+and a style that a plugin ships takes the `<plugin>:` prefix.
+
 ## Pre-Check 2: Is the Right Mechanism in Use?
 
 Iteration cannot fix a mechanism mismatch.
@@ -72,8 +75,7 @@ Re-run the failing prompt. If fixed, run the full testing protocol (see evaluati
 
 Symptom → Root cause → Fix pattern:
 
-- **Style has no effect at all** — body not injected → canary test; confirm the `outputStyle` value matches the style's
-  `name` in letter case
+- **Style has no effect at all** — body not injected → Pre-Check 1
 - **Reverts to sycophantic tone** — register underspecified → enumerate the specific phrases to ban AND describe the
   target opener positively; generic "don't be sycophantic" is too abstract
 - **Rule over-applies / output stilted or curt** — MUST/CRITICAL/"always" emphasis overtriggers → dial back to plain

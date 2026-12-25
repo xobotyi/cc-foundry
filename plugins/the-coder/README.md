@@ -311,8 +311,8 @@ four. Model prose tends to name its subject again in every sentence, and a page 
 facts. Under the cap Claude carries a subject with a pronoun, joins two sentences that share one, or opens on the actor
 or the condition.
 
-**Activate:** `/config` → **Output style** → `Software Engineer`, or set `"outputStyle": "Software Engineer"` in a
-settings file. (The standalone `/output-style` command was removed in Claude Code v2.1.91.)
+**Activate:** `/config` → **Output style** → `Software Engineer`, or set `"outputStyle": "the-coder:Software Engineer"`
+in a settings file.
 
 ## Related Plugins
 

@@ -98,8 +98,10 @@ Run `/output-style <style>` (v2.1.269 and later), or run `/config`, select **Out
 directly in `.claude/settings.local.json`:
 
 ```json
-{ "outputStyle": "MyStyleName" }
+{ "outputStyle": "My Style Name" }
 ```
+
+For a style that a plugin ships, the value is `<plugin>:My Style Name`.
 
 A switch applies from the next message (v2.1.251 and later). In the terminal, Claude Code reads style files when it
 starts — restart Claude Code to pick up an edit to the style file.
