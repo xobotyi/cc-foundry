@@ -174,7 +174,53 @@ implementation work and should run before language-specific skills engage.
 
 **Invocation:** `/coding` or automatically activated by the `software-engineer` output style.
 
+## Agents
+
+An output style shapes the main conversation and never reaches a subagent. A plain subagent that gets a coding task
+therefore starts without the style's rules and without the skills Claude has already loaded. The plugin ships two agents
+that carry their own rules.
+
+**`coder`** makes one change from a written brief. It holds the code rules of the `software-engineer` style, loads the
+`coding` skill and the language skills, and ends with a report: what changed, which command proved each check, what it
+decided on its own, and what it left open.
+
+**`verifier`** checks a finished change against the request behind it. It runs the software the way a user would, gives
+every requirement a verdict with the evidence, and edits nothing. Passing tests are not enough for it, because a test
+can miss what you asked for.
+
+Both work on their own when you ask for them by name. The `engineering-manager` style puts them to work together.
+
 ## Output Styles
+
+### engineering-manager
+
+Select it to hand work over instead of pairing on the code. Claude settles what you asked for, gives the change to a
+`coder`, has a `verifier` check the result, and decides which findings get fixed. It writes no production code itself,
+so someone other than the author always judges the change.
+
+It keeps the goal of `software-engineer`: the least new code the request allows. Claude first looks for what already
+does the job, and a request closed by deleting code, or with no code at all, counts as the better result. The brief
+matters most here, because a coder builds whatever it says and nobody later asks whether it was needed. Claude therefore
+keeps its own ideas out of it. A rare case you didn't mention goes in the final report for you to decide, and an extra
+option or layer that turns up in the change goes back to be removed.
+
+One coder is the normal case, for a whole feature too. Claude starts several only when the parts can be finished and
+checked apart, and then gives each coder its own worktree and branch. Coders don't negotiate with each other: when
+something lands that affects running work, Claude passes it on.
+
+The verifier gets your request word for word and never sees the coder's account of the work. It reports everything it
+can prove, and Claude rules on each finding. What breaks the request goes back to the same coder, whose context is still
+intact. A finding that is only a preference stays unfixed, and the final report names it with the reason. When three
+rounds of fixes still leave something broken, Claude looks at the brief and the design before it asks for a fourth.
+
+For the verifier, Claude prefers a model from another vendor when your session offers one at least as capable as the
+coder's.
+
+This costs more than doing the work in one conversation, since a change of behavior pays for at least two extra agents.
+For a small edit, or when you want to follow the code as it is written, `software-engineer` is the better choice.
+
+**Activate:** `/config` → **Output style** → `Engineering Manager`, or set
+`"outputStyle": "the-coder:Engineering Manager"` in a settings file.
 
 ### software-engineer
 

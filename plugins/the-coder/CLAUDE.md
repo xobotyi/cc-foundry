@@ -14,8 +14,17 @@ requires. Syntax, idiom, and toolchain belong to the language plugins.
     characterization tests, local shape, running less, refactor targets
   - `references/porting.md` — the port rules and the places a port loses behavior
 
+## Agents
+
+- **`coder`** — implements one change from a brief. Its body carries the code rules of `software-engineer`, because an
+  output style never reaches a subagent
+- **`verifier`** — checks a finished change against the request it was made for, and returns one verdict with evidence
+  per requirement. Edits nothing
+
 ## Output Styles
 
+- **`engineering-manager`** — reaches the request with the least new code and the fewest agents: hands code changes to
+  `coder`, has `verifier` check them, and rules on the findings. The main conversation writes no production code
 - **`software-engineer`** — least-code and least-execution discipline, autonomy calibration, turn discipline, the skill
   queue that runs `coding` first, phase-level planning, and controlled-language discipline (ASD-STE100 plus ubiquitous
   language)
@@ -30,6 +39,12 @@ requires. Syntax, idiom, and toolchain belong to the language plugins.
   a bug does not reproduce, comment density, no reviewer narration, rename-over-comment, root-cause fixes, observed
   claims. Overlap between the two artifacts is intended; a copy of a rule the _default prompt_ already states is not,
   and gets cut.
+- **Text shared with `software-engineer` stays verbatim.** `agents/coder.md` copies its opening on least code and its
+  `## Code` section. `engineering-manager` copies `### Voice`, `### Writing`, `## Conflicting Instructions`, and
+  `## Sentence Openers`. A change to one of these passages edits every copy in the same commit.
+- **`engineering-manager` and `verifier` form one contract.** The style hands over the request word for word and
+  withholds the coder's report; the verifier takes its requirements from those words and reports unfiltered, because the
+  manager filters. A change to one side needs the other.
 
 ## Plugin Scope
 
@@ -63,6 +78,19 @@ requires. Syntax, idiom, and toolchain belong to the language plugins.
 - **A rule the style states for a skill's subject carries that skill's limits too.** The style is self-sufficient for
   code work, so its rename rule repeats the blast-radius limits and its diagnostic rule the when-the-code-knows
   condition. Dropping either turns a bounded rule into an unbounded one in the sessions where no skill loads
+- **`engineering-manager` states least effort at each point where the manager can add work** — the opening, the brief,
+  the accepted diff, the rulings. No later agent asks whether a requirement in the brief was needed, so these are not
+  duplicates to merge. What goes back to the coder is a named part, never a request for a smaller diff
+
+**Authoring the agents:**
+
+- The style names the agents as `the-coder:coder` and `the-coder:verifier`. Claude Code registers the agent of a plugin
+  under the prefixed name only, so a bare name fails the spawn
+- `coder` lists `coding` in `skills` and also orders its invocation in the body, because Claude Code does not apply
+  `skills` to an agent that runs as a teammate
+- Neither agent sets `isolation`. The manager creates each worktree from the commit the work builds on, so the coder and
+  the verifier open the same tree; by default, `isolation: worktree`
+  starts from the default branch of the remote
 
 **Authoring the skill:**
 
