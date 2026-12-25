@@ -315,7 +315,7 @@ groups:
         labels:
           severity: page
         annotations:
-          summary: High request latency
+          summary: High error percentage in {{ $labels.job }}
       # the log streams have the labels job, container, instance
       - record: job:nginx_log_entries:rate1m
         expr: |
