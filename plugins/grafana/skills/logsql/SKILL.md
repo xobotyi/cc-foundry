@@ -386,16 +386,22 @@ Per-aggregate filtering. One pass beats N separate queries.
 
 ## Query Options
 
+Options stand in front of the query and apply to its subqueries too. In front of a subquery, they apply to that
+subquery:
+
 ```text
-_time:5m error | options concurrency=4, parallel_readers=8
+options(concurrency=4, parallel_readers=8) _time:5m error
 ```
 
 - **`concurrency=N`** — CPU cores.
-- **`parallel_readers=N`** — parallel block readers.
-- **`ignore_global_time_filter`** — bypass dashboard time (mostly absolute-time alert rules).
-- **`allow_partial_response`** — partial results on timeout instead of erroring.
-- **`time_offset=duration`** — shift query time perception.
-- **`global_filter`** — applies a filter to every subquery.
+- **`parallel_readers=N`** — parallel block readers. Raise it for high-latency storage such as NFS or S3.
+- **`ignore_global_time_filter=true`** — do not add the range that the caller sends. The query then needs its own
+  `_time` filter.
+- **`allow_partial_response=true`** — in a cluster, return the results of the available `vlstorage` nodes when others
+  are down. The results can be incorrect.
+- **`time_offset=7d`** — run the query on the same range 7 days earlier and move the `_time` values of the results
+  forward by the same offset, to compare two periods.
+- **`global_filter=(...)`** — apply a filter to the query and to every subquery.
 
 ## Application
 
