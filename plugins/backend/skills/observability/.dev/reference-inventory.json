@@ -12,7 +12,6 @@
 		"Microsoft Playbook - Logs vs Metrics vs Traces": "https://raw.githubusercontent.com/microsoft/code-with-engineering-playbook/main/docs/observability/log-vs-metric-vs-trace.md",
 		"Microsoft Playbook - Correlation IDs": "https://raw.githubusercontent.com/microsoft/code-with-engineering-playbook/main/docs/observability/correlation-id.md",
 		"Microsoft Playbook - Best Practices": "https://raw.githubusercontent.com/microsoft/code-with-engineering-playbook/main/docs/observability/best-practices.md",
-		"Prometheus - Metric Naming Best Practices": "https://prometheus.io/docs/practices/naming/",
 		"Prometheus - Instrumentation Best Practices": "https://prometheus.io/docs/practices/instrumentation/",
 		"Better Stack - RED and USE Metrics Guide": "https://betterstack.com/community/guides/monitoring/red-use-metrics/"
 	},

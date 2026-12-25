@@ -33,9 +33,9 @@ Focuses on platform-level concerns that apply across languages.
 
 ### observability
 
-The three pillars of observable systems: structured logging, metrics, and distributed tracing. Covers interconnection
-between pillars, correlation patterns, and high-level best practices. **Use when:** adding logging, designing metrics,
-instrumenting traces, or reviewing observability patterns.
+Choosing between logs, metrics, and traces; what a service must measure (golden signals, RED, USE); structured logging;
+and correlating the signals through trace IDs and exemplars. **Use when:** adding or reviewing logging, planning what a
+new service must report, or linking logs, metrics, and traces.
 
 ### prometheus
 

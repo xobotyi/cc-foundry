@@ -175,7 +175,7 @@ details, and security considerations.
 ### What to Instrument
 
 **Good candidates:** public API methods with I/O or significant computation, request/message handlers, outbound calls
-(HTTP, DB, RPC), background jobs.
+(HTTP, DB, RPC), background jobs. On a cache lookup, record hit or miss as an attribute.
 
 **Poor candidates:** every function call (noise), thin wrapper libraries (already instrumented underneath), pure
 computation with no I/O and sub-ms duration.

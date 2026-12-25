@@ -1,11 +1,11 @@
 ---
 name: observability
 description: >-
-  Observability discipline: structured logging, metrics instrumentation, distributed
-  tracing, and signal correlation. Invoke whenever task involves any interaction with
-  observability concerns — adding logging, designing metrics, instrumenting traces,
-  correlating signals, reviewing instrumentation, or understanding when to use which
-  pillar.
+  Observability discipline: choosing between logs, metrics, and traces, deciding what a service must measure, structured
+  logging, and signal correlation. Invoke whenever task involves adding or reviewing logging, choosing log levels or log
+  fields, deciding which signal answers a question, planning or reviewing the telemetry of a service or an endpoint, or
+  linking logs, metrics, and traces through trace IDs and exemplars. Prometheus and StatsD instrumentation belongs to
+  the prometheus and statsd skills; spans, propagation, and sampling to otel-tracing.
 ---
 
 # Observability
@@ -89,6 +89,34 @@ a queue publish).
 
 ---
 
+## What to Measure
+
+<measure>
+
+Decide what a service must report before you choose how to report it. If a skill covers the tool, load it before you
+write the instrumentation: **prometheus** for Prometheus metrics, **statsd** for StatsD metrics, **otel-tracing** for
+OpenTelemetry spans.
+
+- **User-facing service** — the four golden signals: latency, traffic, errors, saturation, with the requests in flight.
+  Record the latency of failed requests apart from successful ones; a fast 500 is not good latency
+- **Request-driven service** — RED: rate, errors, duration; the request-scoped part of the golden signals
+- **Resource** (CPU, memory, disk, network) — USE: utilization, saturation, errors
+- **Thread or connection pool** — size, active count, queue length, wait time
+- **Worker or pipeline** — items in and out per stage, processing duration, last-processed timestamp, queue depth
+- **Batch job** — time of the last success and of the last completion, outcome of the last run, duration, records
+  processed
+- **Cache** — hits, misses, evictions, backend latency on a miss
+
+RED shows what is degraded for the user. USE shows why at the resource. Use both together.
+
+- **Record latency as a distribution, and read p50, p90, and p99 from it.** An average hides the slowest requests.
+- **Put per-event detail in a log, not in a metric label.** A user ID, a raw path, or an error text creates one time
+  series for each value. Redact it first, as [Sensitive Data](#sensitive-data) says.
+
+</measure>
+
+---
+
 ## Structured Logging
 
 <structured-logging>
@@ -138,8 +166,8 @@ Add contextual fields relevant to the event:
 - `error.type`: Error class/name
 - `error.message`: Error description
 - `error.stack`: Stack trace (ERROR level only)
-- `http.method`, `http.path`, `http.status`: HTTP request/response
-- `db.operation`, `db.duration_ms`: Database calls
+- `http.request.method`, `url.path`, `http.response.status_code`: HTTP request/response
+- `db.operation.name`: Database calls
 
 ### Sensitive Data
 
@@ -177,218 +205,6 @@ Log a raised exception **once**. Do not catch-log-rethrow at every layer. Let ex
 handler, which logs with full context. Log and rethrow only when adding context that would otherwise be lost.
 
 </structured-logging>
-
----
-
-## Metrics
-
-<metrics>
-
-### Metric Types
-
-- **Counter** — Monotonically increasing; resets on restart. Use for totals: requests, errors, bytes sent
-- **Gauge** — Arbitrary value; goes up and down. Use for snapshots: queue depth, memory usage, connections
-- **Histogram** — Client-side aggregation into buckets. Use for distributions: request latency, payload size
-- **Summary** — Client-side quantile calculation. Use for pre-computed percentiles (less flexible than histogram)
-
-Rules:
-
-- Use counters for events that accumulate. Derive rates with `rate()` / `increase()` — never store pre-computed rates.
-- Use gauges for current-state snapshots. Never `rate()` a gauge.
-- Use histograms for latency and size distributions. Histograms enable percentile calculation across instances;
-  summaries do not aggregate.
-- Export timestamps as Unix epoch seconds, not "time since" values.
-- Initialize all metrics with zero at startup to avoid missing-metric problems.
-
-### What to Measure
-
-#### The Four Golden Signals (Google SRE)
-
-For every user-facing service, measure these four:
-
-- **Latency** — Time to serve a request. Example: `http_request_duration_seconds` histogram
-- **Traffic** — Demand on the system. Example: `http_requests_total` counter by method/path
-- **Errors** — Rate of failed requests. Example: `http_requests_total{status=~"5.."}`
-- **Saturation** — How "full" the service is. Example: CPU usage, memory, queue depth, thread pool
-
-Distinguish **successful latency from error latency**. A fast 500 is not good latency. Track both.
-
-#### RED Method (Request-Centric)
-
-For every microservice:
-
-- **R**ate — requests per second
-- **E**rrors — failed requests per second
-- **D**uration — distribution of request latency
-
-RED is a focused subset of the golden signals, optimized for request-driven services.
-
-#### USE Method (Resource-Centric)
-
-For every resource (CPU, memory, disk, network, thread pool):
-
-- **U**tilization — percentage of capacity in use
-- **S**aturation — backlog / queue depth
-- **E**rrors — resource-level error count
-
-RED tells you _what_ is degraded from the user's perspective. USE tells you _why_ at the infrastructure level. Use both
-together.
-
-#### Service-Type Instrumentation
-
-- **Online-serving** (HTTP, gRPC) — Request rate, error rate, latency (p50/p90/p99), in-flight requests
-- **Offline-processing** (workers, pipelines) — Items in/out per stage, processing duration, last-processed timestamp,
-  queue depth
-- **Batch jobs** — Last successful completion time, job duration, records processed, exit status
-- **Caches** — Hit rate, miss rate, eviction count, latency to backend on miss
-- **Thread/connection pools** — Pool size, active count, queue length, wait time
-
-### Metric Naming
-
-Metric names should be self-documenting. Follow these conventions:
-
-- **Prefix with namespace.** `myapp_http_requests_total`, not `requests_total`.
-- **Use base units.** Seconds (not milliseconds), bytes (not megabytes), ratio 0-1 (not percentage 0-100).
-- **Suffix with unit.** `_seconds`, `_bytes`, `_total` (for unit-less counters).
-- **One metric, one unit, one quantity.** Never mix request size with request duration in the same metric.
-- **snake_case.** `http_request_duration_seconds`, not `httpRequestDurationSeconds`.
-
-| Good                            | Bad                                     |
-| ------------------------------- | --------------------------------------- |
-| `http_request_duration_seconds` | `request_latency` (no unit, ambiguous)  |
-| `http_requests_total`           | `http_responses_500_total` (use labels) |
-| `node_memory_usage_bytes`       | `memory_mb` (not base unit)             |
-| `process_cpu_seconds_total`     | `cpu_percent` (use ratio 0-1)           |
-
-### Labels and Cardinality
-
-Labels add dimensions to a metric. Every unique combination of label values creates a separate time series.
-
-**Good labels** (bounded, low cardinality):
-
-- `method` (GET, POST, PUT, DELETE)
-- `status_code` (200, 404, 500 — or class: 2xx, 4xx, 5xx)
-- `service`, `region`, `version`
-
-**Dangerous labels** (unbounded, high cardinality):
-
-- `user_id`, `email`, `session_id`
-- `request_path` with dynamic segments (`/users/12345`)
-- `error_message` (arbitrary strings)
-
-Rules:
-
-- Keep cardinality below 10 per metric as a default target.
-- If a label can grow unbounded, it does not belong on a metric. Log it instead.
-- Use labels instead of encoding dimensions in the metric name. `http_requests_total{method="GET"}`, not
-  `http_get_requests_total`.
-- Ensure `sum()` or `avg()` across all label values is meaningful. If not, split into separate metrics.
-
-### Percentiles and Tail Latency
-
-Averages hide outliers. A service with 100ms average latency may have 1% of requests taking 5 seconds. That 1% tail can
-dominate user experience when users hit multiple services per page load.
-
-- Always track **p50, p90, p99** latency at minimum.
-- Use histograms with exponentially distributed bucket boundaries (e.g., 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s,
-  2.5s, 5s, 10s).
-- Alert on p99, not mean. Mean latency alerts miss tail degradation.
-
-</metrics>
-
----
-
-## Distributed Tracing
-
-<tracing>
-
-### Core Concepts
-
-- **Trace** — End-to-end record of a single request across all services
-- **Span** — One unit of work within a trace (HTTP call, DB query, function)
-- **Root span** — First span in a trace; has no parent
-- **Child span** — Span nested under a parent; represents a sub-operation
-- **Span context** — Immutable bag of `trace_id` + `span_id` + flags, propagated across boundaries
-- **Span attributes** — Key-value metadata on a span (http.method, db.statement)
-- **Span events** — Timestamped annotations within a span's lifetime
-- **Span links** — Causal references between spans in different traces
-
-### Span Kinds
-
-- **Client** — Outgoing synchronous call. Example: HTTP request to another service
-- **Server** — Incoming synchronous call. Example: Handling an HTTP request
-- **Producer** — Creates async work. Example: Publishing to a message queue
-- **Consumer** — Processes async work. Example: Consuming from a message queue
-- **Internal** — No network boundary. Example: In-process function instrumentation
-
-### Context Propagation
-
-Context propagation connects spans across process boundaries into a single trace. Without it, you get disconnected
-spans, not traces.
-
-Rules:
-
-- **Propagate context on every outgoing call.** HTTP headers (W3C Trace Context or B3), message metadata, gRPC metadata
-  — every cross-process boundary must carry trace context.
-- **Extract context on every incoming call.** Extract trace context and create a child span under the propagated parent.
-- **Use W3C Trace Context (`traceparent`/`tracestate`)** as the default propagation format unless the ecosystem requires
-  otherwise (e.g., legacy B3).
-- **Never generate a new trace ID** when continuing an existing trace. A new trace ID means a broken trace.
-
-### What to Trace
-
-Instrument at meaningful boundaries:
-
-- **Incoming HTTP/gRPC requests** — Always — auto-instrument
-- **Outgoing HTTP/gRPC calls** — Always — auto-instrument
-- **Database queries** — Always — auto-instrument or manual
-- **Cache operations** — Yes — hit/miss as attribute
-- **Queue publish/consume** — Yes — link producer and consumer spans
-- **Significant business operations** — Yes — manual spans for key logic
-- **Tight loops / trivial functions** — No — noise, performance cost
-
-### Span Attributes
-
-Attach attributes that enable filtering and analysis:
-
-- `http.method`, `http.route`, `http.status_code`: HTTP spans
-- `db.system`, `db.operation`, `db.statement`: Database spans
-- `messaging.system`, `messaging.operation`: Queue spans
-- `rpc.system`, `rpc.method`: RPC spans
-- `error` (boolean), `error.type`, `error.message`: Error conditions
-- `service.name`, `service.version`: All spans (set on resource)
-
-Use [semantic conventions](https://opentelemetry.io/docs/specs/semconv/) for attribute names rather than inventing
-custom ones. Consistent naming enables cross-service analysis.
-
-### Span Status
-
-- `Unset` — Completed without error (default). When: most successful operations
-- `Error` — Operation failed. When: server errors, exceptions
-- `Ok` — Explicitly marked successful. When: only when you need to override ambiguity
-
-Leave status as `Unset` for normal success. Set `Error` only for actual failures. Do not set `Error` for client errors
-like 404 on a server span — the server operated correctly.
-
-### Sampling
-
-At high traffic volumes, tracing 100% of requests is expensive. Sampling reduces cost while preserving signal.
-
-| Strategy | How It Works | Trade-off |
-| --- | --- | --- |
-| **Head-based** | Decide at trace start whether to sample | Simple; may miss rare errors |
-| **Tail-based** | Decide after trace completes based on content | Catches errors; needs buffering infrastructure |
-| **Always-on for errors** | Sample 100% of error traces, probabilistic for success | Good default balance |
-
-Rules:
-
-- Never drop error traces. If cost is a concern, sample successful traces at a lower rate but keep 100% of error and
-  high-latency traces.
-- Sample at the entry point (head) and propagate the decision. Each service deciding independently creates partial
-  traces.
-- Start with a low sampling rate (1-10%) and increase based on need, not the reverse.
-
-</tracing>
 
 ---
 
@@ -451,23 +267,9 @@ trace. This bidirectional linking is the backbone of incident investigation.
   DEBUG temporarily per-component
 - **`catch (err) { log(err); throw err; }` at every layer** — Same error logged N times across the call stack. Fix: log
   once at the top-level handler
-- **Metrics with unbounded label cardinality** — Time series explosion; monitoring system degrades. Fix: use bounded
-  labels; move high-cardinality data to logs
-- **Encoding dimensions in metric names** — Cannot aggregate; proliferates metrics. Fix: use labels:
-  `requests_total{method="GET"}`
-- **Averaging latency for alerting** — Hides tail latency; misses degradation for minority of users. Fix: alert on p99
-  from histograms
-- **Missing trace context propagation** — Broken traces; spans from different services are disconnected. Fix: propagate
-  context on every cross-process call
-- **Sampling each service independently** — Partial traces — some spans sampled, some dropped. Fix: decide at head,
-  propagate sampling decision
 - **Logging PII / secrets** — Compliance violations, security risk. Fix: audit log fields; log opaque IDs, never raw PII
-- **Alert on every metric wiggle** — Alert fatigue; team ignores pages. Fix: alert on symptoms (golden signals), not
-  causes; require actionability
 - **Treating WARN as a soft ERROR** — WARN becomes noise nobody reads. Fix: WARN = system compensated but situation is
   unusual; ERROR = broken
-- **Storing pre-computed rates instead of counters** — Cannot re-aggregate over different windows. Fix: store raw
-  counters; derive rates at query time
 - **No baseline metrics for new services** — Cannot tell if behavior is normal or degraded. Fix: instrument golden
   signals from day one, before first deploy
 
@@ -481,12 +283,11 @@ trace. This bidirectional linking is the backbone of incident investigation.
 
 - **Instrument from the start.** Add golden signal metrics, structured logging, and trace context propagation before the
   first production deploy — not after the first incident.
-- **Follow the conventions silently.** Apply structured logging, metric naming, and tracing patterns without narrating
-  each rule.
+- **Follow the conventions silently.** Apply them without narrating each rule.
 - **If the codebase has existing patterns, follow them.** Consistency beats theoretical correctness. Flag divergences
   once, then move on.
-- **Choose the right pillar.** Before adding instrumentation, ask: "Is this a metric, a log, or a span?" Use the
-  decision table above.
+- **Choose the right pillar.** Before adding instrumentation, ask: "Is this a metric, a log, or a span?" Use [Choosing
+  the Right Signal](#choosing-the-right-signal).
 - **Connect the signals.** Every log in a request context must carry `trace_id` and `span_id`. Every error metric should
   have an exemplar.
 
@@ -497,10 +298,6 @@ trace. This bidirectional linking is the backbone of incident investigation.
 - **Verify structured logging.** Unstructured `log.Print("something happened")` in production code should be flagged
   with the fix inline.
 - **Check log levels.** Expected client errors logged as ERROR, or debug noise left on at INFO, are common mistakes.
-- **Verify trace context propagation.** Any new outgoing HTTP/gRPC/queue call must propagate trace context. Missing
-  propagation breaks traces.
-- **Check label cardinality.** New metric labels must be bounded. Flag unbounded labels (user IDs, free-text)
-  immediately.
 - **No sensitive data in logs or span attributes.** Passwords, tokens, PII in telemetry is a security and compliance
   defect.
 
@@ -520,11 +317,8 @@ Good review comment:
 
 ## Integration
 
-This skill provides observability discipline alongside other skills:
+This skill governs which signal fits, what to measure, logging, and correlation.
 
-- **Coding skill** — Discovery, planning, verification workflow
-- **Observability** (this skill) — What to log, measure, and trace
-- **Tool-specific skills** (Prometheus, StatsD, OTel) — How to implement with a specific technology
-
-The coding skill governs workflow. This skill governs observability design decisions. Tool-specific skills govern
-implementation details for their respective technologies.
+- **prometheus**, **statsd** — how a metric is emitted: type, name, labels or tags, cardinality limits
+- **otel-tracing** — span design, context propagation, attributes, sampling
+- **coding** — workflow: discovery, planning, verification
