@@ -23,14 +23,14 @@ blocking-in-async), consult the `rust` skill's `references/async.md` - this file
 runtime (single-threaded); the `flavor` argument switches to a multi-threaded one. Each flavor maps to an explicit
 `runtime::Builder` form - the attribute is sugar for that builder.
 
-- **Default, single-threaded, deterministic ordering** - `#[tokio::test]`
+- **Default, single-threaded** - `#[tokio::test]`
 - **Real parallelism across worker threads** - `#[tokio::test(flavor = "multi_thread", worker_threads = N)]`
 - **Multi-thread, CPU-count workers (omit the count)** - `#[tokio::test(flavor = "multi_thread")]`
 - **Start with the clock paused (auto-advance timers)** - `#[tokio::test(start_paused = true)]`
 
 Selection rules:
 
-- **Default to current-thread.** Gives deterministic task ordering and the lowest setup cost, and is the only flavor
+- **Default to current-thread.** Runs every task on one thread at the lowest setup cost, and is the only flavor
   that supports auto-advancing paused time (see below). Most async logic tests need nothing more.
 - **Reach for `multi_thread` only when the test genuinely needs concurrent execution on separate threads** - e.g.
   asserting that two `spawn`ed tasks run in parallel, or reproducing a data race. Multi-thread reintroduces
@@ -94,11 +94,15 @@ wall-clock seconds and races CI scheduling jitter. Tokio's `test-util` feature e
 run instantly and deterministically.
 
 - **`tokio::time::pause()`** freezes time. While paused, the runtime auto-advances the clock to the next scheduled timer
-  the moment all tasks are idle (parked on a timer) - so `sleep`/`timeout`/`interval` fire instantly without wall-clock
+  the moment no task can run - so `sleep`/`timeout`/`interval` fire instantly without wall-clock
   waiting. Paused time needs the **current-thread** runtime: `pause()` panics on `multi_thread`, and `start_paused` with
   it does not compile.
-- **`tokio::time::advance(dur)`** manually jumps the clock forward by `dur`, firing every timer that becomes due. Use it
-  to fire timers at controlled points (e.g. between assertions) rather than letting them all auto-fire.
+- **To reach a point in virtual time, await a `sleep` in the test.** The clock jumps from timer to timer, and each task
+  whose timer comes due first runs before the test continues. End the `sleep` 1 ms before or after the deadline under
+  test, because the order of two timers with the same deadline is not defined.
+- **`tokio::time::advance(dur)`** jumps the clock forward by `dur` and does not wait for the `sleep` calls that it
+  passes. A task that waits on one of them has possibly not run when `advance` returns. After `advance`, await the
+  result of that task, such as a channel message or its `JoinHandle`, before you assert on its effect.
 - **`tokio::time::resume()`** returns to the real clock if a single test needs both modes.
 - Enable the feature in `Cargo.toml`: `tokio = { version = "...", features = ["test-util", "macros", "rt"] }`. Without
   `test-util`, `pause`/`advance`/`start_paused` do not exist.
@@ -118,18 +122,18 @@ async fn debounce_emits_after_quiet_period() {
 ```
 
 ```rust
-// GOOD: virtual time. advance() jumps the clock; the timer fires instantly. Zero wall-clock cost,
-// fully deterministic, and the test documents the exact threshold (100ms boundary).
+// GOOD: virtual time. The paused clock jumps to the next timer while the test sleeps. Zero wall-clock
+// cost, deterministic, and the two checks sample the state just below and just above the threshold.
 #[tokio::test(start_paused = true)]
 async fn debounce_emits_after_quiet_period() {
     let d = Debouncer::new(Duration::from_millis(100));
     d.signal();
 
-    tokio::time::advance(Duration::from_millis(99)).await;
+    tokio::time::sleep(Duration::from_millis(99)).await; // virtual time
     assert_eq!(d.take(), None, "must stay quiet just below the threshold");
 
-    tokio::time::advance(Duration::from_millis(1)).await;
-    assert_eq!(d.take(), Some(Event::Flush), "fires exactly at the threshold");
+    tokio::time::sleep(Duration::from_millis(2)).await;
+    assert_eq!(d.take(), Some(Event::Flush), "fires once the threshold passes");
 }
 ```
 
@@ -138,16 +142,13 @@ async fn debounce_emits_after_quiet_period() {
 <example name="testing-a-timeout">
 
 ```rust
-// GOOD: assert a timeout elapses without waiting for it. pause() + the future that never completes;
-// advance past the deadline to make timeout() resolve to Err instantly.
-#[tokio::test]
+// GOOD: assert a timeout elapses without waiting for it. The future never completes, so the paused
+// clock jumps to the deadline and timeout() resolves to Err at once.
+#[tokio::test(start_paused = true)]
 async fn request_times_out() {
-    tokio::time::pause();
     let never = std::future::pending::<()>();
-    let fut = tokio::time::timeout(Duration::from_secs(30), never);
-
-    tokio::time::advance(Duration::from_secs(31)).await;
-    assert!(fut.await.is_err(), "30s deadline must have elapsed");
+    let result = tokio::time::timeout(Duration::from_secs(30), never).await;
+    assert!(result.is_err(), "30s deadline must have elapsed");
 }
 ```
 
@@ -157,8 +158,8 @@ Gotchas with virtual time:
 
 - **Paused time needs the current-thread runtime.** On `multi_thread`, `pause()` panics and `start_paused` fails to
   compile, so neither auto-advance nor `advance` is available there. Keep timer tests on the default flavor.
-- **Auto-advance fires only when every task is idle.** If a task is busy-looping or blocked on something other than a
-  timer, the clock will not move. A test that hangs under `start_paused` usually has a task that never parks.
+- **Auto-advance fires only when no task can run.** A task that busy-loops or blocks the thread stops the clock. A test
+  that hangs under `start_paused` usually has a task that never parks.
 - **`Instant::now()` from `std` is not virtualized** - only Tokio's clock (`tokio::time::Instant`, `sleep`, `interval`,
   `timeout`) responds to `pause`/`advance`. Code under test must use Tokio time, not `std::time`, to be controllable.
 

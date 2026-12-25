@@ -25,9 +25,8 @@ contract, not the private call graph.
 - **Mocking and fixtures** — `${CLAUDE_SKILL_DIR}/references/mocking-and-fixtures.md` mockall `#[automock]` vs `mock!`,
   predicates and call counts, the trait-seam pattern for in-memory fakes, rstest `#[case]`/`#[fixture]` params,
   serial_test, assert_cmd + predicates for CLI integration
-- **Async tests** — `${CLAUDE_SKILL_DIR}/references/async-tests.md` `#[tokio::test]` flavors, `tokio::time::pause`/
-  `advance` for deterministic timers, tokio-test macros; cross-references the `rust` skill async reference for runtime
-  semantics
+- **Async tests** — `${CLAUDE_SKILL_DIR}/references/async-tests.md` `#[tokio::test]` flavors, the paused clock for
+  deterministic timers, tokio-test macros; cross-references the `rust` skill async reference for runtime semantics
 - **Pinned crate versions** — `${CLAUDE_SKILL_DIR}/references/versions.md` date-stamped dev-dependency versions for the
   testing ecosystem crates ("as of 2026-06")
 
@@ -104,8 +103,10 @@ exactly once").
 
 - Annotate async tests with `#[tokio::test]`. Default to the current-thread flavor; use
   `#[tokio::test(flavor = "multi_thread", worker_threads = N)]` only when the test genuinely needs real parallelism.
-- Make time deterministic with `tokio::time::pause()` and `tokio::time::advance(duration)` instead of real `sleep`.
-  Advancing virtual time fires timers instantly and removes wall-clock flakiness from timeout and interval tests.
+- Test timers on the paused clock: `#[tokio::test(start_paused = true)]`. Await a `tokio::time::sleep` in the test to
+  reach the moment to check. When no task can run, the clock jumps to the next timer, so timeout and interval tests cost
+  no wall-clock time. After `tokio::time::advance`, await the result of the task under test before you assert: `advance`
+  does not wait for the `sleep` calls that it passes.
 - Mock async-trait collaborators with mockall (compatible with `async_trait`/`trait_variant`), returning futures via
   `.returning(|| Box::pin(async { ... }))`. The mocking decision rule applies unchanged — mock only at IO boundaries.
 
