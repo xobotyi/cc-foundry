@@ -159,20 +159,17 @@ providers:
 
 ### Dashboard JSON
 
-Either the legacy schema or the new Kubernetes-style resource format.
+Either the plain classic model or, from Grafana 12.4, a Kubernetes-style resource.
 
-Legacy:
+Plain classic model. The file is the dashboard itself, without the `dashboard` wrapper of the `/api/dashboards/db`
+request:
 
 ```json
 {
-  "dashboard": {
-    "uid": "example-dashboard",
-    "title": "Production Overview",
-    "schemaVersion": 16,
-    "version": 0
-  },
-  "folderUid": "monitoring-folder",
-  "overwrite": true
+  "uid": "example-dashboard",
+  "title": "Production Overview",
+  "schemaVersion": 41,
+  "panels": []
 }
 ```
 
