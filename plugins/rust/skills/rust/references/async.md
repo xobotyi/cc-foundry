@@ -209,6 +209,7 @@ compute or many CPU jobs at once to a real data-parallel pool - rayon - and brid
 
 ```rust
 // GOOD: offload CPU-bound work to rayon; bridge the result back to async via a oneshot.
+use rayon::prelude::*;
 use tokio::sync::oneshot::{self, error::RecvError};
 
 async fn hash_all(items: Vec<Item>) -> Result<Vec<Hash>, RecvError> {
