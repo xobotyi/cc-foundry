@@ -93,7 +93,8 @@ already be answering the question you're about to ask. Batching by wave lets fin
 By this point all waves are complete and no further teammates will be dispatched. The information barrier no longer
 applies.
 
-10. Compile all findings into `design-docs/NN-name.research.md` as sole author using the document format below.
+10. Compile all findings as sole author using the document format below. Write them to
+    `design-docs/NN-name.research.md`, unless the user asks to keep the research in the conversation.
     - Organize by scope cluster, not by teammate.
     - Preserve concrete file paths, function names, and line references from teammate findings.
     - Flag contradictions or gaps explicitly.
@@ -101,8 +102,9 @@ applies.
 11. Put the brief back.
     - Move each file that you moved back to its original path. Never overwrite a file at that path. If a move back is
       not possible, leave the file where it is, and tell the user both paths.
-    - If the brief was never a file, write it now as `design-docs/NN-name.brief.md`.
-12. Present the compiled research.md to the user for review.
+    - If the brief was never a file, write it now as `design-docs/NN-name.brief.md`, unless the user asks to keep it in
+      the conversation.
+12. Present the compiled research to the user for review.
 
 ### Phase 4 — Shutdown
 
@@ -113,7 +115,7 @@ applies.
 
 ### Transition
 
-14. On user approval of research.md, offer: "Proceed to `alignment` skill?"
+14. On user approval of the research, offer: "Proceed to `alignment` skill?"
 
 ## Question Generation Rules
 
