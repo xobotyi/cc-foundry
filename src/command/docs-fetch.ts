@@ -49,10 +49,15 @@ async function parseInventory(filePath: string): Promise<ReferenceInventory> {
 	return {raw: data, sources};
 }
 
+type FetchedSource = {
+	readonly body: string;
+	readonly mediaType: string;
+};
+
 /**
  * Fetch content from URL, following redirects
  */
-async function fetchContent(url: string): Promise<string> {
+async function fetchContent(url: string): Promise<FetchedSource> {
 	const res = await fetch(url, {
 		redirect: 'follow',
 		headers: BROWSER_HEADERS,
@@ -62,7 +67,8 @@ async function fetchContent(url: string): Promise<string> {
 		throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
 	}
 
-	return res.text();
+	const [mediaType = ''] = (res.headers.get('content-type') ?? '').split(';', 1);
+	return {body: await res.text(), mediaType: mediaType.trim().toLowerCase()};
 }
 
 /**
@@ -196,34 +202,39 @@ export default defineCommand({
 	},
 });
 
-/** Fetches one source into the reference directory; a source that fails to download is reported and skipped. */
+/** Fetches one source into the reference directory; a source that fails to download or is neither text nor JSON is reported and skipped. */
 async function fetchSource(label: string, url: string, referenceDir: string): Promise<void> {
 	consola.start(label);
 
-	let raw: string;
+	let source: FetchedSource;
 	try {
-		raw = await fetchContent(url);
+		source = await fetchContent(url);
 	} catch (error) {
 		consola.error(`  Failed: ${error instanceof Error ? error.message : String(error)}`);
 		return;
 	}
 
 	const fetchDate = new Date().toISOString();
-	const isMarkdown = url.endsWith('.md') || url.endsWith('.mdx');
+	const {body, mediaType} = source;
 
 	let content: string;
 	let ext: string;
 
-	if (isMarkdown) {
-		consola.log(`  Raw markdown`);
-		content = raw;
-		ext = path.extname(url);
-	} else {
+	if (mediaType === 'text/html' || mediaType === 'application/xhtml+xml') {
 		consola.log(`  Processing HTML`);
-		const processed = processHtml(raw);
+		const processed = processHtml(body);
 		content = processed.content;
 		ext = processed.format === 'markdown' ? '.md' : '.html';
 		consola.log(`    Output: ${processed.format}`);
+	} else if (mediaType === 'application/json') {
+		content = body;
+		ext = '.json';
+	} else if (mediaType.startsWith('text/')) {
+		content = body;
+		ext = path.extname(new URL(url).pathname) || '.txt';
+	} else {
+		consola.error(`  Skipped: unsupported content type "${mediaType}"`);
+		return;
 	}
 
 	const filename = toFilename(label, ext);
