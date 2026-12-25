@@ -28,13 +28,10 @@ right at instrumentation time prevents rework later.
 
 Choose correctly at instrumentation time — changing later requires migrating dashboards, alerts, and recording rules.
 
-| Question                                                                       | Answer | Type      |
-| ------------------------------------------------------------------------------ | ------ | --------- |
-| Can the value decrease?                                                        | No     | Counter   |
-| Is it a snapshot of current state?                                             | Yes    | Gauge     |
-| Observing a distribution needing cross-instance aggregation?                   | Yes    | Histogram |
-| Need accurate quantiles from a single instance, known at instrumentation time? | Yes    | Summary   |
-| None of the above                                                              | —      | Gauge     |
+- **Counter** — a cumulative count that only a restart resets
+- **Gauge** — a snapshot of the current state, and everything that fits no other type
+- **Histogram** — a distribution, such as latency or size
+- **Summary** — a distribution, only when all conditions under [Summary](#summary) hold
 
 ### Counter
 
@@ -79,7 +76,7 @@ Calculates streaming quantiles on the client side. Produces `{quantile="..."}`, 
 
 **Use summary over histogram only when ALL of these are true:**
 
-1. You need accurate quantiles (not approximate)
+1. You need a configured error bound on the quantile rank (e.g., 0.95 ± 0.005), which histogram buckets do not give
 2. From a single instance (no cross-instance aggregation)
 3. You know the exact quantiles at instrumentation time
 4. You accept that adding new quantiles requires code changes
@@ -138,7 +135,7 @@ total series = metric cardinality x number of targets.
 
 ### Online-Serving Systems (HTTP servers, APIs, databases)
 
-Key metrics: request rate (`_total`), error rate, latency (histogram), in-progress (gauge).
+Key metrics: requests (`_total`), errors, latency (histogram), in-progress (gauge).
 
 - Count requests at completion (not start) — aligns with error and latency stats
 - Always have a total requests counter alongside error counters (for ratio calculation)

@@ -11,9 +11,7 @@ Can the value decrease?
 └── Yes → Is it a snapshot of current state?
     ├── Yes → Gauge
     └── No  → Are you observing a distribution (latency, size)?
-        ├── Yes → Do you need to aggregate across instances?
-        │   ├── Yes → Histogram
-        │   └── No  → Summary (but histogram still preferred)
+        ├── Yes → Histogram (Summary only when all its conditions below hold)
         └── No  → Gauge
 ```
 
@@ -29,7 +27,7 @@ A monotonically increasing value that can only go up or reset to zero on restart
 
 - Always suffix with `_total`: `http_requests_total`
 - Counts events since the last reset; a rate or an increase accounts for a reset
-- Starts at 0, never decreases
+- Starts at 0
 
 **Common mistake:** Using a counter for values that can decrease (e.g., current connections). Use a gauge instead.
 
@@ -119,7 +117,8 @@ rate(http_request_duration_seconds_count[5m])
 
 Calculates streaming quantiles on the client side. Produces `{quantile="..."}`, `_sum`, and `_count`.
 
-**Use for:** accurate quantiles from a single instance when you know the exact quantiles needed at instrumentation time.
+**Use for:** quantiles with a configured rank error from a single instance, when you know the exact quantiles needed
+at instrumentation time.
 
 **API:** `observe(v)`.
 
@@ -132,7 +131,7 @@ Calculates streaming quantiles on the client side. Produces `{quantile="..."}`, 
 
 **When to use summary over histogram:** Almost never. Use histogram unless ALL of these are true:
 
-1. You need accurate quantiles (not just approximate)
+1. You need a configured error bound on the quantile rank (e.g., 0.95 ± 0.005), which histogram buckets do not give
 2. From a single instance (no cross-instance aggregation needed)
 3. You know the exact quantiles at instrumentation time
 4. You accept that you cannot add new quantiles later without code changes
