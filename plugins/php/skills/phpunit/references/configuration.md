@@ -43,7 +43,10 @@ version-specific: `vendor/phpunit/phpunit/phpunit.xsd` is the one of the install
 - **`failOnNotice`** (default: `false`) — Treat notices as CI failures
 - **`beStrictAboutTestsThatDoNotTestAnything`** (default: `true`) — Mark assertionless tests risky
 - **`beStrictAboutOutputDuringTests`** (default: `false`) — Mark tests with output risky
-- **`beStrictAboutCoverageMetadata`** (default: `false`) — Mark tests without coverage attrs risky
+- **`requireCoverageMetadata`** (default: `false`) — Mark tests risky that have neither `#[Covers*]` nor
+  `#[CoversNothing]`
+- **`beStrictAboutCoverageMetadata`** (default: `false`) — In a run with coverage, mark a test with coverage targets
+  risky when it executes code outside its `#[Covers*]` and `#[Uses*]` attributes. Skips `#[Medium]` and `#[Large]` tests
 - **`processIsolation`** (default: `false`) — Run each test in separate PHP process
 - **`backupGlobals`** (default: `false`) — Backup/restore global variables per test
 - **`backupStaticProperties`** (default: `false`) — Backup/restore static properties per test
@@ -161,10 +164,13 @@ Configure via `executionOrder` attribute:
 
 ## Recommended Strict Configuration
 
+Set these attributes on the `<phpunit>` element of `phpunit.xml`:
+
 ```xml
 <phpunit
     beStrictAboutTestsThatDoNotTestAnything="true"
     beStrictAboutOutputDuringTests="true"
+    requireCoverageMetadata="true"
     beStrictAboutCoverageMetadata="true"
     failOnWarning="true"
     failOnRisky="true"

@@ -445,8 +445,14 @@ Requires PCOV or Xdebug extension:
 phpunit --coverage-html build/coverage --coverage-clover build/clover.xml
 ```
 
-Use `#[CoversClass]` and `#[UsesClass]` attributes to target coverage precisely. With
-`beStrictAboutCoverageMetadata="true"`, tests without coverage attributes are risky.
+Use `#[CoversClass]` and `#[UsesClass]` attributes to target coverage precisely. Two settings in `phpunit.xml` check
+them:
+
+- **`requireCoverageMetadata="true"`** — a test is risky when it has neither a `#[Covers*]` attribute nor
+  `#[CoversNothing]`. `#[Uses*]` alone does not count.
+- **`beStrictAboutCoverageMetadata="true"`** — a test with coverage targets is risky when it executes code outside its
+  `#[Covers*]` and `#[Uses*]` attributes. The check needs a run with coverage and skips `#[Medium]` and `#[Large]`
+  tests.
 
 See `${CLAUDE_SKILL_DIR}/references/configuration.md` for the full XML reference, coverage report types, and execution
 order options.
