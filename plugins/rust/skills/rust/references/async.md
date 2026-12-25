@@ -186,8 +186,8 @@ async fn query_legacy(conn: LegacyConn, id: u64) -> Row {
 worker. Tokio's file I/O is itself implemented on `spawn_blocking` under the hood (operating systems generally do not
 provide truly async file APIs), so for heavy file workloads a plain thread pool is no worse than Tokio.
 
-`spawn_blocking` is for work that **waits** (blocking I/O, blocking FFI). It is the wrong tool for work that
-**computes** - see the next footgun.
+`spawn_blocking` is for work that **waits** (blocking I/O, blocking FFI) and for one bounded CPU job. It is the wrong
+tool for parallel compute or many CPU jobs at once - see the next footgun.
 
 ## Footgun 3: CPU-Bound Loops in Async
 
@@ -202,25 +202,29 @@ async fn hash_all(items: Vec<Item>) -> Vec<Hash> {
 }
 ```
 
-The instinct to wrap it in `spawn_blocking` is wrong. `spawn_blocking` is tuned for tasks that block (wait), not for
-parallel compute; flooding it with CPU work spawns many threads that fight for cores and degrade throughput. For
-CPU-bound work, hand it to a real data-parallel pool - rayon - and bridge the result back with a channel:
+`spawn_blocking` keeps one bounded CPU job off the runtime thread, but it does not make a loop parallel. Its pool has a
+large upper thread limit, so many CPU jobs spawn many threads that fight for cores and degrade throughput. Hand parallel
+compute or many CPU jobs at once to a real data-parallel pool - rayon - and bridge the result back with a channel:
 
 ```rust
 // GOOD: offload CPU-bound work to rayon; bridge the result back to async via a oneshot.
-async fn hash_all(items: Vec<Item>) -> Vec<Hash> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
+use tokio::sync::oneshot::{self, error::RecvError};
+
+async fn hash_all(items: Vec<Item>) -> Result<Vec<Hash>, RecvError> {
+    let (tx, rx) = oneshot::channel();
     rayon::spawn(move || {
         let hashes = items.par_iter().map(|i| expensive_hash(i)).collect();
         let _ = tx.send(hashes); // receiver may have been dropped (cancellation); ignore
     });
-    rx.await.expect("rayon task panicked")
+    rx.await // Err when the job ended without a result
 }
 ```
 
+A panic inside `rayon::spawn` never reaches `rx` as a payload, and by default it aborts the process.
+
 This keeps the async runtime free to juggle I/O while rayon saturates the CPU cores in parallel. The decision rule:
-**work that waits -> `spawn_blocking`; work that computes -> rayon.** Full rayon patterns (`par_iter`, thread pools,
-`join`/`scope`) live in `${CLAUDE_SKILL_DIR}/references/parallelism.md`.
+**work that waits, or one bounded CPU job -> `spawn_blocking`; parallel compute or many CPU jobs at once -> rayon.**
+Full rayon patterns (`par_iter`, thread pools, `join`/`scope`) live in `${CLAUDE_SKILL_DIR}/references/parallelism.md`.
 
 ## Footgun 4: `select!` and Cancellation Safety
 

@@ -71,7 +71,9 @@ src/
 </example>
 
 When the codebase already uses `mod.rs` pervasively, follow it and flag the divergence once rather than converting
-file-by-file — consistency within a crate wins. The hard rule: _never introduce a new_ `mod.rs` file.
+file-by-file — consistency within a crate wins. The hard rule: _never introduce a new_ `mod.rs` file in `src/`. Under
+`tests/`, put a shared helper in `tests/common/mod.rs`, because Cargo by default compiles `tests/common.rs` as a test
+crate.
 
 `mod` loads a file exactly once in the tree; other files reach the loaded code by its path
 (`crate::front_of_house::hosting`) brought into scope with `use`. `use` never decides what compiles — only `mod` does.

@@ -31,10 +31,11 @@ one core and starves the runtime's other tasks. Async gives concurrency over I/O
 | A few long-lived heterogeneous workers    | `std::thread::spawn` + channels | Distinct roles, not uniform data       |
 | Parallel work that borrows stack locals   | `std::thread::scope`            | Borrows non-`'static` locals safely    |
 | Thousands of sockets / requests / files   | async / Tokio                   | I/O-bound, see `references/async.md`   |
-| One blocking CPU job inside an async app  | `spawn_blocking` / a rayon pool | Keeps the CPU loop off runtime workers |
+| One bounded CPU job inside an async app   | `spawn_blocking`                | Keeps the CPU loop off runtime workers |
+| Parallel or many CPU jobs in an async app | a rayon pool                    | Bounds the threads that compute        |
 
-Inside Tokio, never run a CPU loop on a runtime worker; hand it to `spawn_blocking` or a rayon pool and `.await` the
-result over a channel. Detail lives in `references/async.md`.
+Inside Tokio, never run a CPU loop on a runtime worker; hand one bounded job to `spawn_blocking`, and parallel compute
+or many jobs at once to a rayon pool that returns the result over a channel. Detail lives in `references/async.md`.
 
 ## std::thread::spawn and JoinHandle
 
