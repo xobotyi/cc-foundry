@@ -20,8 +20,8 @@ getter/setter methods instead of property hooks), miss modern features (asymmetr
 constants, `#[NoDiscard]`), or use inconsistent conventions across a codebase.
 
 PHP's OOP model is rich but easy to misuse — inheritance where composition fits, traits as interface substitutes, magic
-methods where typed properties work. Testing has its own pitfalls: PHPUnit 11 dropped annotations for attributes,
-deprecated `createMock` for stubs-only use cases, and requires static data providers.
+methods where typed properties work. Testing has its own pitfalls: PHPUnit 11 deprecated annotations in favor of
+attributes and requires static data providers.
 
 Beyond conventions, Claude defaults to text-based code search (Grep/Glob) even when a language server can provide
 precise, namespace-aware navigation. This leads to false positives in large codebases and missed references across
