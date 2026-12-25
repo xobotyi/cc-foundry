@@ -66,7 +66,7 @@ Define named test suites for selective execution (`--testsuite unit`):
 
 Discovery: files matching `*Test.php` in specified directories.
 
-## `<source>` Element (PHPUnit 11+)
+## `<source>` Element
 
 **Replaces** the old `<coverage><include>` filter. Controls both code coverage filtering and deprecation/notice/warning
 source attribution.
@@ -89,16 +89,15 @@ source attribution.
 - `restrictNotices="true"` — only report notices from the files in `<source>`
 - `restrictWarnings="true"` — only report warnings from the files in `<source>`
 
-**Migration from PHPUnit 10:** move `<include>`/`<exclude>` from `<coverage>` to `<source>`. `<coverage>` filter is
-deprecated in 11, removed in 12.
+**Migration:** when the configuration filters in `<coverage>`, move `<include>`/`<exclude>` to `<source>`. PHPUnit 10.1
+deprecates the `<coverage>` filter, and PHPUnit 11 removes it.
 
 ## `<coverage>` Element
 
 Controls code coverage report generation (not filtering — use `<source>` for that):
 
 ```xml
-<coverage cacheDirectory=".phpunit.cache/coverage"
-          includeUncoveredFiles="true">
+<coverage includeUncoveredFiles="true">
     <report>
         <html outputDirectory="build/coverage"/>
         <clover outputFile="build/logs/clover.xml"/>
