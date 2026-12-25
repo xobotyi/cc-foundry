@@ -8,21 +8,22 @@
 
 </div>
 
-An idea becomes tracked work items through stages you approve one at a time, and the reasoning behind each decision is
-kept where the next reader finds it.
+An idea becomes sized work items through stages you approve one at a time, and you settle the approach with the agent
+before it writes any code.
 
-Two entries from this repository's decision index, written with the `adr` skill
-([`design-docs/ADR.md`](../../design-docs/ADR.md)):
+Two of the patterns the `alignment` stage put to the user before the `better-memory` plugin was built
+([`design-docs/01-memory-maintenance.alignment.md`](../../design-docs/01-memory-maintenance.alignment.md)):
 
 ```text
-## plugins/the-blueprint
-
-- [1.10 Keep decision records living: rewritten in place, deleted once they stop holding](/design-docs/adr/1.10-decision-record-lifecycle.md)
-- [1.11 Import the ADR index into every session, one line per ADR](/design-docs/adr/1.11-decision-record-index.md)
+- **Mod layout of plugin-rollcall** — `hooks/hooks.json` lists `modules`, the module exports `register(on, options)`,
+  settings are `userConfig`, `claude plugin test` and `claude plugin validate` check it. Found in plugin-rollcall, the
+  one mod in the repository.
+- **The gate fails closed** — a deviation from the fail-open hooks of wall-clock and plugin-rollcall: a write the gate
+  cannot judge is a write that can poison the store.
 ```
 
-Each title states the decision in force, and the index loads into every session, so an agent meets the decision before
-it changes the code the decision governs.
+Each line names a choice the agent would otherwise make silently, so rejecting it costs one sentence instead of a
+rewrite.
 
 ## The Problem
 
@@ -47,21 +48,25 @@ surfaces codebase patterns for human correction before implementation, and enfor
 
 - **Discovery** — stress-test the idea through adversarial questioning, against the project glossary → brief
 - **Research** — parallel codebase investigation blind to intent → research document
-- **Alignment** — surface patterns, align on end state, record decisions through `adr`, maintain the glossary →
-  alignment document
+- **Alignment** — surface patterns, align on end state, settle decisions and terms → alignment document
 - **Frame** — vertical slice phases with per-phase testing strategy → frame document
 - **Tasks** — decompose phases into sized, dependency-mapped work items → task breakdown
-- **task-creation** (standalone) — write the item for its reader, verify every claim in it, take approval → tracked
-  items
 
 Each stage builds on the previous one with explicit user approval gates. The pipeline preserves the reasoning behind
 decisions, so it stays discoverable months later when someone asks "why did we build it this way?"
+
+Two stages use skills of the `the-workflow` plugin, which also work without the pipeline. Alignment records decisions
+through `adr` and terms through `glossary`. Tasks writes each task's description through `task-creation`, which also
+files the approved items when a tracker is connected.
 
 ## Installation
 
 ```text
 /plugin install the-blueprint --marketplace xobotyi/cc-foundry
 ```
+
+Installing the-blueprint also installs `the-workflow` for the skills that alignment and tasks invoke, and `ai-helpers`,
+which the-workflow needs.
 
 ### Optional: enable agent teams for parallel research
 
@@ -135,7 +140,6 @@ decision under a different bias, then compare and recommend — so the first wor
 Before completing the end-state phase, alignment maintains the glossary — resolving ambiguities discovery flagged,
 sharpening definitions, and (on the first iteration) creating the glossary if none exists. Each decision the dialog
 settles goes to the `adr` skill, which decides whether it earns a record and writes it.
-
 **Use when:** Research findings are available and you need to align on solution direction before implementation. This is
 where you correct the agent's understanding before it writes 2,000 lines of code based on wrong assumptions.
 
@@ -163,54 +167,6 @@ produce at least one task, so a phase nothing covers surfaces as a gap. What eac
 **Use when:** A frame document exists and you need to break phases into assignable, sized work items before creating
 tracker tasks.
 
-### task-creation
-
-Writes and reviews the work item itself. It first establishes which of two readers the item is for — a human
-implementer, who pays for volume, or an autonomous agent, which pays for absence — and lets that decide what goes in.
-Every claim is verified against the system before it is written: the failing path is run, the code is read before a
-cause is named, the artifact is pasted rather than paraphrased, and a claim that could not be verified carries a
-qualifier where it stands. The body follows a template for its kind — defect, change, or investigation — or a shape
-composed for an item that fits none, and opens with one plain sentence that states the effect. Each item names a
-location — the file, module, symbol, or failing test where the work lands — and carries acceptance criteria the
-implementer can see, each written so an observation decides pass or fail. Nothing reaches the tracker until the user
-approves the complete draft, every item in a batch included.
-
-Standalone skill — not a DRAFT pipeline stage, but the terminus `tasks` hands off to, and a direct entry point for items
-that never came through the pipeline. Sizing and dependencies belong to `tasks`; field discovery, link types, and query
-syntax come from the tracker's own tools.
-
-**Use when:** Writing or reviewing any tracked work item — bugs, features, chores — from a task breakdown (pipeline
-mode) or standalone.
-
-### glossary
-
-Creates and maintains a project glossary — a shared vocabulary consumable by both humans and AI agents. Based on
-Domain-Driven Design's Ubiquitous Language: each term gets a definition and a rationale-bearing `Avoid` line listing the
-wrong names a reviewer or agent would plausibly reach for. Entries are gated by the trap test — if no plausible wrong
-name exists, the term doesn't belong. The glossary lives alongside CLAUDE.md as structural context; it stops agents from
-inventing synonyms or using generic terms where the project has specific ones.
-
-Inside the DRAFT pipeline, glossary maintenance is `alignment`'s responsibility — `discovery` loads the glossary but
-never updates it, and `alignment` invokes this skill on the first iteration to create the glossary and on subsequent
-iterations to resolve ambiguities discovery flagged.
-
-**Use when:** Starting a new project, encountering naming inconsistencies, or when agents keep using the wrong terms for
-domain concepts. Inside DRAFT, it runs automatically — invoked from `alignment` Phase 3.
-
-### adr
-
-Writes and maintains architecture decision records as living documents: each record states the decision in force — the
-rule, why it holds, what it costs, what lost, and what would reopen it. A changed decision is rewritten in place, a
-decision that no longer holds is deleted, and git keeps every earlier wording; a short History line per rule change
-records why it moved. A decision earns a record when a real alternative lost for a stated reason and a future agent
-would plausibly undo it; anything smaller becomes one rule with its reason in the documentation of the code it governs.
-A decision recorded before its code exists carries a pending line until the implementing change brings the record to
-what was built. The index, `design-docs/ADR.md`, is imported into the project's CLAUDE.md, so every agent session knows
-which decisions govern the code it is about to change.
-
-**Use when:** A decision is made, changed, or retired; code an ADR governs changes or disappears; or a task conflicts
-with a recorded decision. Inside the DRAFT pipeline, alignment hands each settled decision to this skill.
-
 ### diagramming
 
 Technical diagram creation with visual design principles. Covers format selection (Excalidraw for precise spatial
@@ -225,23 +181,18 @@ diagrams, ER diagrams, mind maps, or any visual representation of systems and pr
 The DRAFT pipeline skills form a linear flow with user approval gates at each transition:
 
 ```text
-discovery → research → alignment → frame → tasks → task-creation
+discovery → research → alignment → frame → tasks
 ```
 
 Each DRAFT skill prompts the user to proceed to the next stage on completion. Approval is required before advancing.
 Discovery is optional — start there to stress-test an idea, or skip to alignment when the problem is already
 well-understood. Research is also optional — invoke when objective codebase findings are needed.
 
-task-creation is standalone — the endpoint of the pipeline, but also invocable directly for writing or reviewing a
-single item without the full DRAFT flow. The boundary between the two work-item skills is fixed: tasks decides how the
-work is cut up, and task-creation decides what each item says.
+Tasks writes its descriptions through `task-creation` in `the-workflow`. The boundary between the two is fixed: tasks
+decides how the work is cut up, and task-creation decides what each item says.
 
 diagramming is a cross-cutting companion — not a pipeline stage. Invoke alongside alignment or frame when creating
 visual artifacts, or standalone for any diagramming task.
-
-adr outlives the pipeline run that first calls it. Alignment hands it each decision an initiative settles, and from then
-on the agents implementing, refactoring, or removing the governed code keep the records true through the same skill.
-Alignment adds no ADR rules of its own, so a record looks the same whether planning or implementation wrote it.
 
 ## Document Conventions
 
@@ -253,20 +204,12 @@ Initiative artifacts are stored in `design-docs/` with consistent numbering:
 - Frame: `02-cache-layer-redesign.frame.md`
 - Tasks: `02-cache-layer-redesign.tasks.md`
 
-ADRs and the glossary live alongside but on different lifecycles:
-
-- ADR: `design-docs/adr/{N.M}-topic.md` — `N` is the number of the initiative that recorded it, `M` the sequence within
-  that group, and the topic names the question the ADR answers, so a rewrite never renames the file.
-- ADR index: `design-docs/ADR.md` — one line per ADR, grouped by the code area it governs, imported into CLAUDE.md;
-  maintained by `adr` with every ADR change.
-- Glossary: `docs/glossary.md` — created by `alignment` when missing, updated as terms are resolved during alignment.
-
 Brief, research, and tasks have optional file persistence — the user may keep them in conversation context only.
-Alignment, frame, ADRs, and the ADR index always persist to disk.
+Alignment and frame always persist to disk.
 
 When implementation is complete, brief / research / alignment / frame / tasks for an initiative move together to
-`design-docs/completed/`. **ADRs, the ADR index, and the glossary never move** — they are system-wide and outlive any
-single initiative.
+`design-docs/completed/`. **ADRs, the ADR index, and the glossary never move** — they belong to `the-workflow`'s skills
+and outlive any single initiative.
 
 ## License
 

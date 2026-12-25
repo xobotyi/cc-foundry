@@ -65,7 +65,7 @@ the renderer on a narrow pane, leaving the status line blank.
 ```
 
 The decisions about how the skills are written live in [`design-docs/adr/`](design-docs/adr/), kept with the
-`the-blueprint` plugin's `adr` skill and indexed in [`design-docs/ADR.md`](design-docs/ADR.md) for every session.
+`the-workflow` plugin's `adr` skill and indexed in [`design-docs/ADR.md`](design-docs/ADR.md) for every session.
 
 ## Workflow
 
@@ -92,16 +92,16 @@ against the staged diff, so a body that narrates the code gets cut before it is 
 ### the-blueprint
 
 Planning comes out too shallow or too detailed. The DRAFT pipeline (Discovery → Research → Alignment → Frame → Tasks)
-moves an idea through approval gates to sized work items. Standalone skills cover tracker items (`task-creation`),
-shared vocabulary (`glossary`), living decision records (`adr`), and diagrams (`diagramming`).
-[Read more](plugins/the-blueprint/)
+moves an idea through approval gates to sized work items, and `diagramming` draws what the plan has to show. It installs
+`the-workflow`, which records the decisions and terms the pipeline settles. [Read more](plugins/the-blueprint/)
 
 ### the-workflow
 
-The mechanics of working with Claude Code across sessions. `claude-md` owns CLAUDE.md and `.claude/rules/`, starting
-from which files load when and what survives compaction. `handoff` writes a 500–2000-token transfer document when work
-crosses a context boundary, and `debrief` turns the corrections you made into rules the agent reads next time, after you
-approve them. [Read more](plugins/the-workflow/)
+Rules in CLAUDE.md go unread, an agent undoes a decision it never saw, and your corrections end with the session.
+`claude-md` puts each rule where it loads, `adr` and `glossary` keep decisions and names in force, and `task-creation`
+checks each claim in a tracker item before it is filed. `handoff` writes a 500–2000-token transfer document when work
+crosses a context boundary, and `debrief` turns your corrections into rules the agent reads next time, after you approve
+them. [Read more](plugins/the-workflow/)
 
 ### the-writer
 

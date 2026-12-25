@@ -8,8 +8,21 @@
 
 </div>
 
-Rules in CLAUDE.md that Claude follows, handoffs that carry decisions across a session boundary, and corrections that
-become rules instead of being given again next session.
+Rules in CLAUDE.md that Claude follows, decisions it reads before it undoes them, and one name for each concept. Work
+items, handoffs, and your corrections reach their next reader with what that reader needs.
+
+Two entries from this repository's decision index, written with the `adr` skill
+([`design-docs/ADR.md`](../../design-docs/ADR.md)):
+
+```text
+## plugins/the-workflow
+
+- [1.10 Keep decision records living: rewritten in place, deleted once they stop holding](/design-docs/adr/1.10-decision-record-lifecycle.md)
+- [1.11 Import the ADR index into every session, one line per ADR](/design-docs/adr/1.11-decision-record-index.md)
+```
+
+Each title states the decision in force, and the index loads into every session, so an agent meets the decision before
+it changes the code the decision governs.
 
 ## The Problem
 
@@ -18,17 +31,20 @@ noise, drift from reality, or sit at the wrong abstraction level. Some never rea
 that only loads when Claude reads something beside it, a path-scoped rule that never matched, an instruction dropped at
 the last compaction. The file exists, but compliance drops, and the cause is rarely the one it looks like.
 
-**Context transfer loses state.** When work crosses a context boundary — session restart, teammate delegation, async
-resumption — the handoff is either a wall of text that overloads the receiver, or a paragraph that loses decisions,
-constraints, and resource identifiers. The receiving agent wastes tokens re-deriving information that was already known.
+**Reasons and names get lost.** An agent that never saw why a decision was made undoes it, or proposes again the option
+that lost. A concept with three names in the code gets a fourth. A tracker item that says something is broken but not
+where, or states a cause nobody checked, makes its implementer repeat the investigation.
 
-**Corrections do not outlive the session.** The user corrects the agent, and the agent complies until the session ends.
-The next session starts without the correction, and the user gives it again. The lesson sits in a transcript nobody
-reads, until Claude Code deletes it.
+**A session boundary drops what the session knew.** When work moves to a new session or a teammate, the handoff is
+either a wall of text that overloads the receiver, or a paragraph that loses decisions, constraints, and resource
+identifiers. Corrections end with the session too: you give the same one again next time, while the lesson sits in a
+transcript nobody reads, until Claude Code deletes it.
 
 ## The Solution
 
-the-workflow provides a skill for each of them:
+the-workflow provides a skill for each of them. Three of the skills also serve the planning pipeline of the
+`the-blueprint` plugin: its alignment stage records decisions through `adr` and terms through `glossary`, and its tasks
+stage writes task descriptions through `task-creation`.
 
 ### claude-md
 
@@ -54,6 +70,47 @@ Covers:
 
 The bundled scaffold reference carries the canonical section order with worked examples, a creation workflow, and
 monorepo layouts.
+
+### adr
+
+Writes and maintains architecture decision records as living documents: each record states the decision in force — the
+rule, why it holds, what it costs, what lost, and what would reopen it. A changed decision is rewritten in place, a
+decision that no longer holds is deleted, and git keeps every earlier wording; a short History line per rule change
+records why it moved. A decision earns a record when a real alternative lost for a stated reason and a future agent
+would plausibly undo it; a smaller one whose reason a reader still needs becomes one rule with its reason, in the
+documentation of the code it governs or, for an agent convention, in CLAUDE.md. A decision recorded before its code
+exists carries a pending line until the implementing change brings the record to what was built. Records live in
+`design-docs/adr/`, and their index, `design-docs/ADR.md`, is imported into the project's CLAUDE.md, so every agent
+session knows which decisions govern the code it is about to change.
+
+The skill loads when a decision is made, changed, or retired, when code an ADR governs changes or disappears, and when a
+task conflicts with a recorded decision.
+
+### glossary
+
+Creates and maintains a project glossary, usually `docs/glossary.md` — a shared vocabulary consumable by both humans and
+AI agents. Based on Domain-Driven Design's Ubiquitous Language: each term gets a definition and a rationale-bearing
+`Avoid` line listing the wrong names a reviewer or agent would plausibly reach for. Entries are gated by the trap test —
+if no plausible wrong name exists, the term doesn't belong. The glossary lives alongside CLAUDE.md as structural
+context; it stops agents from inventing synonyms or using generic terms where the project has specific ones.
+
+The skill loads when a glossary is created or used, when a domain term is defined, and when inconsistent naming causes
+confusion.
+
+### task-creation
+
+Writes and reviews the work item itself. It first establishes which of two readers the item is for — a human
+implementer, who pays for volume, or an autonomous agent, which pays for absence — and lets that decide what goes in. It
+checks each claim against the system before writing it: the failing path is run, the code is read before a cause is
+named, the artifact is pasted rather than paraphrased, and a claim it could not check carries a qualifier where it
+stands. The body follows a template for its kind — defect, change, or investigation — or a shape composed for an item
+that fits none, and opens with one plain sentence that states the effect. Each item names a location — the file, module,
+symbol, or failing test where the work starts — and carries acceptance criteria the implementer can see, each written so
+an observation decides pass or fail. Nothing reaches the tracker until the user approves the complete draft, every item
+in a batch included.
+
+The skill loads when a work item is written, reviewed, or filed, whether a bug, a feature, or a chore. It decides what
+the item says; field discovery, link types, and query syntax come from the tracker's own tools.
 
 ### handoff
 

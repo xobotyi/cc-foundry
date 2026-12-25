@@ -13,7 +13,8 @@ styles, hooks, and workflow automation.
 - `plugins/the-statusline/` — session metrics status line
 - `plugins/the-writer/` — prose discipline for agent-authored text
 - `plugins/infrastructure/` — infrastructure discipline (Ansible, Docker, Proxmox, networking)
-- `plugins/the-workflow/` — agentic workflow mechanics (CLAUDE.md quality, context handoff, correction harvesting)
+- `plugins/the-workflow/` — agentic workflow mechanics (CLAUDE.md quality, decision records, glossary, work items,
+  context handoff, correction harvesting)
 - `plugins/frontend/` — frontend platform discipline
 - `plugins/backend/` — backend platform discipline (observability, Prometheus, StatsD, OTel)
 - `plugins/grafana/` — Grafana platform (dashboards, PromQL, MetricsQL, LogsQL, alerting, provisioning, dataviz)
@@ -78,7 +79,7 @@ process (Research → Scaffold → Write → Ship).
 **Design decisions:**
 
 - Load-bearing decisions about how cc-foundry's own skills and plugins are authored are ADRs in `design-docs/adr/`,
-  written and maintained through the `the-blueprint:adr` skill. Record one when the rationale would otherwise live only
+  written and maintained through the `the-workflow:adr` skill. Record one when the rationale would otherwise live only
   in a commit message or memory.
 
 @design-docs/ADR.md
