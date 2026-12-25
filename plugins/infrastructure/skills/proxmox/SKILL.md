@@ -168,7 +168,8 @@ multi-tenant setups with BGP routing. SDN is fully supported and installed by de
 - VXLAN adds 50-byte header — set VNet MTU to 1450 (or 1370 with IPSEC)
 - SDN changes are **staged**, not live — click Apply at Datacenter level
 - DHCP requires a gateway configured on the subnet
-- Multiple EVPN exit nodes require disabling `rp_filter` in sysctl
+- Multiple EVPN exit nodes require `rp_filter` set to `0` for `all` and for each interface on the path — the kernel uses
+  the higher of the two
 - **OVS vs Linux bridge:** OVS is automatically VLAN-aware and may resolve 10GbE throughput bottlenecks seen with native
   Linux bridge
 
