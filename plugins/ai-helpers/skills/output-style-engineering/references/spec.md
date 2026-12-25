@@ -104,8 +104,10 @@ The `/output-style:new` scaffolding command was removed in v2.1.91 — create st
 }
 ```
 
-The `outputStyle` key accepts the style's display name (from frontmatter `name` or filename). Can be set at project
-level (`.claude/settings.json`) or user level (`~/.claude/settings.json`).
+The `outputStyle` key accepts the style's display name (from frontmatter `name` or filename). A style that a plugin
+ships takes the plugin name as a prefix: `<plugin>:<name>`. With the bare name, Claude Code reports that style as active
+and does not load its body (observed on v2.1.358). Can be set at project level (`.claude/settings.json`) or user level
+(`~/.claude/settings.json`).
 
 ### CLI flag
 
