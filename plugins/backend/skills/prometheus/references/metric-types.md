@@ -28,9 +28,8 @@ A monotonically increasing value that can only go up or reset to zero on restart
 **Rules:**
 
 - Always suffix with `_total`: `http_requests_total`
-- Always apply `rate()` or `increase()` in queries — raw values are meaningless
+- Counts events since the last reset; a rate or an increase accounts for a reset
 - Starts at 0, never decreases
-- Prometheus handles counter resets (process restarts) automatically in `rate()`
 
 **Common mistake:** Using a counter for values that can decrease (e.g., current connections). Use a gauge instead.
 
@@ -53,7 +52,6 @@ A value that can go up and down arbitrarily.
 **Rules:**
 
 - No `_total` suffix
-- Never apply `rate()` to a gauge — use `deriv()` or `delta()` if needed
 - Use for "what is the current state?" questions
 - For timestamps, store Unix epoch seconds: `last_success_timestamp_seconds`
 
@@ -88,13 +86,13 @@ instances.
 - Must include `+Inf` bucket (equal to `_count`)
 - Choose buckets matching expected value range (e.g., `0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10` for HTTP
   latency in seconds)
-- Use `histogram_quantile()` in PromQL to calculate percentiles
-- Aggregatable across instances — the primary advantage over summary
+- Gives percentiles at query time, also across instances — the primary advantage over summary
 
 **Choosing buckets:**
 
 - Cover the expected range of values
 - Place more buckets near your SLO boundaries for higher accuracy
+- For an Apdex score, add a bucket at the target latency and one at the tolerable latency
 - Default buckets work for many HTTP latency use cases
 - Buckets cannot be changed after metric creation
 
@@ -115,13 +113,6 @@ histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by 
 rate(http_request_duration_seconds_sum[5m])
 /
 rate(http_request_duration_seconds_count[5m])
-
-# PromQL: Apdex score (target 300ms, tolerable 1.2s)
-(
-  sum(rate(http_request_duration_seconds_bucket{le="0.3"}[5m])) by (job)
-+
-  sum(rate(http_request_duration_seconds_bucket{le="1.2"}[5m])) by (job)
-) / 2 / sum(rate(http_request_duration_seconds_count[5m])) by (job)
 ```
 
 ## Summary

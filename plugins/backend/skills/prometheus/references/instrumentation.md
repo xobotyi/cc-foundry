@@ -12,7 +12,7 @@ HTTP servers, databases, APIs — anything where a human or system expects an im
 **Key metrics:**
 
 - **Request rate:** `http_requests_total{method, status, handler}`
-- **Error rate:** `http_requests_total{status=~"5.."}` or separate `http_errors_total`
+- **Errors:** `http_requests_total` with a 5xx `status`, or a separate `http_errors_total`
 - **Latency:** `http_request_duration_seconds` (histogram)
 - **In-progress:** `http_requests_in_progress` (gauge)
 
@@ -87,14 +87,13 @@ Check for significant changes in log rates as part of release validation.
 
 ### Failures
 
-Every failure increments a counter. Always pair with a total attempts counter:
+Every failure increments a counter. Always pair with a total attempts counter, so that a query can compute the failure
+ratio:
 
 ```text
 http_requests_total{handler="/api"}          # total
 http_request_errors_total{handler="/api"}    # failures
 ```
-
-Failure ratio: `rate(http_request_errors_total[5m]) / rate(http_requests_total[5m])`
 
 ### Threadpools
 

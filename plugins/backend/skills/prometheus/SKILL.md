@@ -1,11 +1,10 @@
 ---
 name: prometheus
 description: >-
-  Prometheus instrumentation discipline: right metric type, right name, right labels.
-  Invoke whenever task involves any interaction with Prometheus metrics — instrumenting
-  application code, writing PromQL queries, defining alerting or recording rules, choosing
-  metric types, managing label cardinality, building exporters, or reviewing monitoring
-  configuration.
+  Prometheus instrumentation discipline: right metric type, right name, right labels. Invoke whenever task involves
+  emitting Prometheus metrics — instrumenting application code, choosing metric types, naming metrics, managing label
+  cardinality, building exporters, pushing to a Pushgateway, or reviewing instrumentation. PromQL queries and Prometheus
+  rule files belong to the promql skill of the grafana plugin.
 ---
 
 # Prometheus
@@ -22,10 +21,6 @@ right at instrumentation time prevents rework later.
   label best practices
 - **Instrumentation** — [`${CLAUDE_SKILL_DIR}/references/instrumentation.md`] Code patterns per system type, library
   instrumentation, performance tuning
-- **PromQL** — [`${CLAUDE_SKILL_DIR}/references/promql.md`] Full operator catalog, vector matching, over-time
-  aggregation, operator precedence
-- **Alerting and rules** — [`${CLAUDE_SKILL_DIR}/references/alerting-and-rules.md`] Alert design, recording rule naming,
-  aggregation patterns, anti-patterns
 - **Exporters** — [`${CLAUDE_SKILL_DIR}/references/exporters.md`] Exporter architecture, collectors, help strings,
   push-based sources
 
@@ -48,8 +43,7 @@ Monotonically increasing value — resets to zero only on restart.
 - Use for: requests served, errors occurred, bytes transferred, tasks completed
 - API: `inc()`, `inc(v)` where v >= 0
 - Always suffix with `_total`: `http_requests_total`
-- Always apply `rate()` or `increase()` in queries — raw values are meaningless
-- Prometheus handles counter resets automatically in `rate()`
+- Counts events since the last reset; a rate or an increase accounts for a reset
 - Never use a counter for values that can decrease — that is a gauge
 
 ### Gauge
@@ -59,7 +53,6 @@ Value that goes up and down arbitrarily.
 - Use for: temperature, memory usage, in-progress requests, queue depth, timestamps
 - API: `inc()`, `dec()`, `set(v)`, `set_to_current_time()`
 - No `_total` suffix
-- Never apply `rate()` to a gauge — use `deriv()` or `delta()`
 - **Timestamp pattern:** store Unix epoch seconds as `myapp_last_success_timestamp_seconds`; compute elapsed time with
   `time() - metric` in PromQL
 - **Info metric pattern:** `myapp_build_info{version="1.2.3", commit="abc"} 1` — metadata as labels with constant value
@@ -75,8 +68,7 @@ Samples observations into configurable buckets. Produces `_bucket{le="..."}`, `_
 - Must include `+Inf` bucket (equal to `_count`)
 - Choose buckets matching expected value range; place more buckets near SLO boundaries
 - Buckets cannot be changed after metric creation
-- Use `histogram_quantile()` in PromQL to calculate percentiles
-- Aggregatable across instances — the primary advantage over summary
+- Gives percentiles at query time, also across instances — the primary advantage over summary
 
 ### Summary
 
@@ -181,62 +173,6 @@ Instrument transparently — users get metrics without configuration. Minimum fo
 See `${CLAUDE_SKILL_DIR}/references/instrumentation.md` for threadpool patterns, custom collectors, and performance
 tuning in hot paths.
 
-## PromQL
-
-### Rate and Increase (Counters Only)
-
-- `rate(counter[5m])` — per-second rate. Use for alerts and dashboards.
-- `increase(counter[5m])` — total increase. Sugar for `rate() * range_seconds`.
-- `irate(counter[5m])` — instant rate from last two samples. Only for graphing volatile counters.
-- **`rate()` first, then aggregate:** `sum(rate(x[5m]))` — never `rate(sum(x)[5m])`. Rate must see individual counter
-  resets.
-- Never `rate()` a gauge — use `deriv()` or `delta()`.
-
-### Histogram Quantiles
-
-- `histogram_quantile(0.95, rate(metric_bucket[5m]))` — single histogram
-- When aggregating histogram buckets, always preserve `le` in the `by` clause:
-  `histogram_quantile(0.95, sum by (job, le) (rate(metric_bucket[5m])))`
-- Average duration: `rate(metric_sum[5m]) / rate(metric_count[5m])`
-
-### PromQL Gotchas
-
-- **Staleness:** most recent sample within lookback period (default 5 min). Series disappears if not scraped within that
-  window.
-- **Rate window size:** `rate()` needs at least 2 samples. Range should be at least 4x scrape interval. With 15s scrape
-  use `rate(x[5m])` or wider.
-- **Expensive queries:** bare metric names can expand to thousands of series. Always filter or aggregate before
-  graphing. Use recording rules for expensive expressions.
-
-See `${CLAUDE_SKILL_DIR}/references/promql.md` for data types, selectors, aggregation operators, vector matching,
-over-time aggregation, binary operators, and operator precedence.
-
-## Alerting Rules
-
-Alert on **symptoms** (user-visible impact), not causes. Use dashboards to pinpoint causes after an alert fires.
-
-- **Online-serving** — High latency, high error rate (user-facing, high in the stack)
-- **Offline processing** — Data taking too long to get through the system
-- **Batch jobs** — Job has not succeeded recently enough (>= 2x normal cycle)
-- **Capacity** — Approaching resource limits that will cause outage without intervention
-
-Only page on latency at one point in the stack — if overall user latency is fine, don't page on a slow sub-component. If
-an alert fires and there's nothing to do, remove it.
-
-See `${CLAUDE_SKILL_DIR}/references/alerting-and-rules.md` for alert design, naming conventions, and recording rule
-details.
-
-## Recording Rules
-
-Pre-compute frequently used or expensive expressions. Format: `level:metric:operations`.
-
-- Aggregate ratios correctly — aggregate numerator and denominator separately, then divide. Never average a ratio.
-- Use `without` for aggregation — preserves all labels except those removed. Prefer over `by`.
-- Use recording rules for expensive dashboard queries, expressions used in multiple alerts, or complex multi-step
-  aggregations.
-
-See `${CLAUDE_SKILL_DIR}/references/alerting-and-rules.md` for full naming convention and recording rule anti-patterns.
-
 ## Exporters
 
 Write an exporter when the target system does not expose Prometheus metrics natively. For your own code, use a client
@@ -259,17 +195,6 @@ When **writing** Prometheus instrumentation:
 - Choose metric types based on the decision criteria above.
 - If an existing codebase contradicts a convention, follow the codebase and flag the divergence once.
 
-When **writing** PromQL queries:
-
-- Always wrap counters in `rate()` or `increase()` before further operations.
-- Prefer `without` over `by` for aggregation.
-
-When **writing** alerting or recording rules:
-
-- Follow `level:metric:operations` naming.
-- Alert on symptoms, not causes.
-- Aggregate ratios correctly (numerator and denominator separately).
-
 When **reviewing** Prometheus code:
 
 - Cite the specific violation and show the fix inline.
@@ -277,4 +202,6 @@ When **reviewing** Prometheus code:
 
 ## Integration
 
-The coding skill governs workflow; this skill governs Prometheus implementation choices.
+The **coding** skill governs workflow; this skill governs Prometheus instrumentation. The **promql** skill of the
+`grafana` plugin, where that plugin is installed, governs what reads these metrics: PromQL queries and Prometheus rule
+files. The **observability** skill governs which signals a service must report.
