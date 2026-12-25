@@ -93,7 +93,7 @@ skill covers commit message formatting — that comes from `git-commit`.
 - **git-commit** — Commit message discipline (atomic commits, message formatting, trailers)
 - **the-coder** — Language-agnostic coding discipline (discovery, planning, verification)
 - **the-workflow** — Work items for your own issue tracker
-- **the-blueprint** — Internal planning pipeline (design, decomposition)
+- **draft** — Internal planning pipeline (design, decomposition)
 
 ## License
 

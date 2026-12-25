@@ -42,9 +42,9 @@ transcript nobody reads, until Claude Code deletes it.
 
 ## The Solution
 
-the-workflow provides a skill for each of them. Three of the skills also serve the planning pipeline of the
-`the-blueprint` plugin: its alignment stage records decisions through `adr` and terms through `glossary`, and its tasks
-stage writes task descriptions through `task-creation`.
+the-workflow provides a skill for each of them. Three of the skills also serve the planning pipeline of the `draft`
+plugin: its alignment stage records decisions through `adr` and terms through `glossary`, and its tasks stage writes
+task descriptions through `task-creation`.
 
 ### claude-md
 

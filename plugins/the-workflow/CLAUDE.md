@@ -30,8 +30,8 @@ boundary, and the user's corrections turned into that persistent context.
 - The wording of instruction text belongs to `ai-helpers`' `prompt-engineering`, which `claude-md` declares as a hard
   `<prerequisite>`. `plugin.json` lists `ai-helpers` in `dependencies` for that prerequisite, so the dependency goes
   when the prerequisite goes ([ADR 1.3](/design-docs/adr/1.3-skill-dependencies.md))
-- **The DRAFT pipeline belongs to `the-blueprint`**, which lists this plugin in its `dependencies`: its `alignment`
-  writes ADRs and the glossary through `adr` and `glossary`, and its `tasks` writes descriptions and files items through
+- **The DRAFT pipeline belongs to `draft`**, which lists this plugin in its `dependencies`: its `alignment` writes ADRs
+  and the glossary through `adr` and `glossary`, and its `tasks` writes descriptions and files items through
   `task-creation`. The three skills work without the pipeline, so their text names a pipeline skill in prose, never as a
   step to run
 - **`task-creation` owns work-item content, and the pipeline's `tasks` owns decomposition.** Never restate a sizing rule
@@ -53,7 +53,7 @@ boundary, and the user's corrections turned into that persistent context.
 - The index template names the skill as `adr`, with no plugin prefix. Every project copies that line into its own index,
   and a prefix there breaks when the skill moves to another plugin
 - Changing the `design-docs/adr/{N.M}-topic.md` path or the numbering touches `adr`, its two templates, and Phase 4 of
-  `the-blueprint`'s `alignment` together
+  `draft`'s `alignment` together
 
 **`handoff`:**
 

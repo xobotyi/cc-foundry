@@ -1,4 +1,4 @@
-# the-blueprint Plugin
+# draft Plugin
 
 Structured planning pipeline implementing the **DRAFT** methodology (Discovery → Research → Alignment → Frame → Tasks).
 

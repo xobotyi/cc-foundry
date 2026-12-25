@@ -1,5 +1,5 @@
 {
-	"name": "the-blueprint",
+	"name": "draft",
 	"version": "2.7.2",
 	"description": "Structured planning pipeline implementing DRAFT: discovery, research, alignment, frame, tasks, plus technical diagramming",
 	"author": {
@@ -7,7 +7,7 @@
 		"email": "xog3@yandex.ru",
 		"url": "https://github.com/xobotyi"
 	},
-	"homepage": "https://github.com/xobotyi/cc-foundry/tree/master/plugins/the-blueprint",
+	"homepage": "https://github.com/xobotyi/cc-foundry/tree/master/plugins/draft",
 	"repository": "https://github.com/xobotyi/cc-foundry",
 	"license": "MIT",
 	"keywords": ["discovery", "research", "alignment", "frame", "tasks", "planning", "diagramming", "DRAFT"],
