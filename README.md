@@ -190,7 +190,7 @@ for which visible choice to make and how to verify the render across widths and 
 
 ### backend
 
-`observability` for the practice of logging, metrics, and tracing together, with `prometheus`, `statsd`, and
+`observability` for which signal to use, what to measure, logging, and correlation, with `prometheus`, `statsd`, and
 `otel-tracing` for the tools. [Read more](plugins/backend/)
 
 ### grafana
