@@ -69,17 +69,18 @@ pick Tokio.
 ### Choosing the Tokio flavor
 
 - **multi-thread (`#[tokio::main]`)** - servers and most apps; work-stealing spreads tasks across cores.
-- **single-thread (`current_thread`)** - tests, CLIs, `!Send` task graphs, deterministic ordering needs.
+- **single-thread (`current_thread`)** - tests, CLIs, `!Send` task graphs.
 
-A multi-thread runtime requires every spawned task to be `Send` (the work-stealing scheduler may move it between
-threads). A `current_thread` runtime can run `!Send` tasks via `spawn_local`, at the cost of no parallelism.
+`tokio::spawn` requires a `Send` task on every flavor. The multi-thread scheduler can move a task between threads. Run a
+`!Send` task with `tokio::task::spawn_local` inside a `LocalSet` or, from Tokio 1.51, a `LocalRuntime`. Outside both,
+`spawn_local` panics, also on a `current_thread` runtime. Such tasks share one thread and get no parallelism.
 
 ## Footgun 1: Holding a `std` Lock Across `.await`
 
 This is the single most common async footgun and it is invisible until you try to `tokio::spawn` the future. A
 `std::sync::MutexGuard` is `!Send`. If the guard is alive across an `.await`, the compiler infers the whole future is
-`!Send`, and `tokio::spawn` (multi-thread runtime) rejects it with an error that points at the `.await`, not at the
-lock - so the cause is non-obvious.
+`!Send`, and `tokio::spawn` rejects it with an error that points at the `.await`, not at the lock - so the cause is
+non-obvious.
 
 Worse than the type error: even if it compiled, holding a `std` lock across an await is a correctness hazard. The task
 can be suspended at the await while still holding the lock; another task on the same thread that wants the lock blocks
