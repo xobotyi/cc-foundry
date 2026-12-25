@@ -19,8 +19,10 @@ Outside the stage order:
 
 ## Agents
 
-- **`codebase-researcher`** — read-only teammate spawned by `research` with `subagent_type: "codebase-researcher"`. Its
-  `SendMessage` finding format is the input `research` compiles; the two move together.
+- **`codebase-researcher`** — read-only teammate spawned by `research` with
+  `subagent_type: "draft:codebase-researcher"`. Claude Code registers the agent of a plugin under the prefixed name
+  only, so a bare name fails the spawn. Its `SendMessage` finding format is the input `research` compiles; the two move
+  together.
 
 ## Skill Dependencies
 
