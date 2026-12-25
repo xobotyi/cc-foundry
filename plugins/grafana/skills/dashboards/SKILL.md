@@ -1,24 +1,26 @@
 ---
 name: dashboards
 description: >-
-  Grafana dashboard authoring: JSON model (Classic and V2), panel types and selection, standard options, thresholds,
-  value mappings, field overrides, transformations, variables (query/custom/interval/filter), repeating panels and rows,
-  annotations, dashboard/panel/data links, and library panels. Invoke whenever task involves any interaction with
-  Grafana dashboards — creating, editing, reviewing, debugging, or understanding dashboard configuration.
+  Grafana dashboard authoring: JSON model (Classic and V2), panel types, standard options, thresholds, value mappings,
+  field overrides, transformations, variables (query/custom/interval/filter), repeating panels and rows, annotations,
+  dashboard/panel/data links, and library panels. Invoke whenever task involves any interaction with Grafana dashboards
+  — creating, editing, reviewing, debugging, or understanding dashboard configuration.
 ---
 
 # Grafana Dashboards
 
 Dashboards are JSON: panels on a 24-column grid, fed by data-source queries, shaped by client-side transformations,
 styled by standard options and overrides, parameterized by template variables, connected through annotations and links.
-Data shape drives the visualization; variables make dashboards reusable; links carry context across navigation.
+Variables make dashboards reusable; links carry context across navigation.
 
 ## Scope
 
-- **In scope:** dashboard JSON (Classic and V2 schemas), panel selection and configuration, standard options,
-  thresholds, value mappings, field overrides, transformations, all variable types, repeating panels/rows/tabs,
-  annotations, dashboard/panel/data links, library panels, version history, panel editor and inspector.
+- **In scope:** dashboard JSON (Classic and V2 schemas), panel types and configuration, standard options, thresholds,
+  value mappings, field overrides, transformations, all variable types, repeating panels/rows/tabs, annotations,
+  dashboard/panel/data links, library panels, version history, panel editor and inspector.
 - **Out of scope:**
+  - **Choice of visualization, color, and layout** — the `dataviz` sibling skill decides; this skill sets the options
+    that carry the decision out.
   - **Data source query languages** — `promql`, `logsql`, `metricsql` are sibling skills. This skill governs how queries
     wire into panels, not query syntax.
   - **Grafana Alerting** — alert rules, contact points, notification policies belong to the `alerting` sibling skill.
@@ -32,8 +34,8 @@ Data shape drives the visualization; variables make dashboards reusable; links c
 - **Dashboard JSON model (Classic + V2)** — [`${CLAUDE_SKILL_DIR}/references/json-model.md`] Top-level fields, panel
   object structure, `gridPos`, `timepicker`/`templating`/`annotations` blocks, library panel JSON shape, V2 Resource
   kinds, schema versioning, direct JSON edit mechanics.
-- **Panels and visualizations** — [`${CLAUDE_SKILL_DIR}/references/panels.md`] Visualization-selection rules, panel-type
-  catalog with `type` IDs, panel editor and inspector structure, library panel lifecycle, panel styles.
+- **Panels and visualizations** — [`${CLAUDE_SKILL_DIR}/references/panels.md`] Panel-type catalog with `type` IDs, panel
+  editor and inspector structure, library panel lifecycle, panel styles.
 - **Panel deep dives (time series, stat, table)** — [`${CLAUDE_SKILL_DIR}/references/panel-deep-dives.md`] Per-panel
   configuration: time-series graph styles (line width, fill opacity, gradient mode, interpolation), axis placement,
   legend, tooltip, special overrides (Transform, Fill below to); stat value options, text modes, color and graph modes;
@@ -92,23 +94,11 @@ is the preferred format for new dashboards-as-code. See `json-model.md` for both
 
 ## Panel selection
 
-Match data shape to visualization. Grafana's auto-suggestion reads shape, not intent — don't accept it blindly.
+Invoke the **dataviz** skill to choose or change a visualization; it owns the mapping from data shape to panel type.
+Grafana's auto-suggestion reads shape, not intent — don't accept it blindly.
 
-- Time-stamped numeric series → **Time series**
-- Categorical numeric (one value per category) → **Bar chart**
-- Distribution of values → **Histogram** (point-in-time) or **Heatmap** (over time)
-- Discrete state changes over time → **State timeline**
-- Periodic state snapshots → **Status history**
-- Headline number with optional sparkline → **Stat**
-- One value vs. min/max (radial) → **Gauge**
-- Multiple values vs. min/max → **Bar gauge** (gauges scale poorly past 2–3 metrics)
-- Proportional parts of a whole, segment count ≤ 7 → **Pie chart**; for ranking use **Bar chart**
-- Tabular rows → **Table**; use the `sparkline` cell type with the **Time series to table** transformation for per-row
-  trends
-- Sequential numeric x that is not time → **Trend**
-- Arbitrary x/y scatter → **XY chart**
-- Logs/traces/profiles/geospatial/graph → **Logs** / **Traces** / **Flame graph** / **Geomap** / **Node graph**
-- Markdown, HTML, or RSS → **Text** / **News**
+To show one trend per row in a **Table**, turn the series into rows with the **Time series to table** transformation,
+then set the `sparkline` cell type.
 
 Panel `type` IDs in JSON: `timeseries`, `stat`, `gauge`, `bargauge`, `barchart`, `histogram`, `heatmap`, `piechart`,
 `table`, `logs`, `nodeGraph`, `traces`, `flamegraph`, `canvas`, `geomap`, `text`, `news`, `dashlist`, `alertlist`,
@@ -133,10 +123,8 @@ Display pipeline order:
 - **For seconds-since-epoch timestamps**, multiply by 1000 with `Add field from calculation` → `Binary operation` before
   applying a `Date & time` unit. Grafana's date/time formats expect milliseconds.
 - **`String` unit displays all decimals** when you need exact values without rounding.
-- **Color scheme by intent:**
-  - Categorical / series-name-stable → `Classic palette`
-  - Series names change run-to-run → `Classic palette (by series name)`
-  - Value-driven → `From thresholds (by value)` or `Single/Multiple continuous colors (by value)`
+- **Color scheme** — the `dataviz` skill picks it. `Classic palette` colors a series by its position in the result;
+  `Classic palette (by series name)` colors it by name, so the color stays when the result changes order.
 - **`No value`** — set a placeholder (`-`, `N/A`, `0`) so blank panels are unambiguous.
 
 ### Thresholds rules
@@ -281,7 +269,7 @@ Reusable panel definitions referenced by `libraryPanel: { uid, name }` instead o
 
 When **writing** dashboards:
 
-- Pick panel type from data shape, not Grafana's auto-suggestion.
+- Take the panel type from the `dataviz` skill, not from Grafana's auto-suggestion.
 - Always set units; let Grafana handle scaling.
 - Add at least one threshold on health-signaling panels; ship `Show thresholds: As lines` or `As filled regions` on
   time-series-like panels instead of the default `Off`.
@@ -301,6 +289,8 @@ When **reviewing** dashboards:
 
 ## Integration
 
+- **`dataviz`** governs which visualization fits the data, color, and layout. This skill governs how the panel is
+  configured.
 - **Data source query languages** (`promql`, `metricsql`, `logsql`) govern `targets[].expr` contents. This skill governs
   the rest of the panel.
 - **`alerting`** governs alert rules and notification routing; panel-attached alert configuration via the panel editor's

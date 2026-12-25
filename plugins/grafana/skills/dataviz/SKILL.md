@@ -52,18 +52,24 @@ Cleveland & McGill (1984), most → least accurate:
 
 ## Chart-type selection
 
-Flows from data shape and the question being answered. `dashboards` skill has the panel-type catalog; this skill has the
-rationale.
+Flows from data shape and the question being answered. This skill owns the choice; the `dashboards` skill has the
+panel-type catalog and the `type` IDs.
 
 - **Magnitudes over time** → line chart (Time series). Default for observability metrics.
 - **Magnitudes across discrete categories** → bar chart for ranking. Never pie.
 - **Parts of a whole** → stacked bar or stacked area, ≤ 5 components, only when total is meaningful. No pie above 5.
 - **Distribution at a point in time** → histogram. Over time, **heatmap**.
-- **One headline number** → stat panel; sparkline when trend context matters.
-- **One value against a target** → bar gauge over radial gauge. Radial only for single prominent numbers.
+- **One headline number**, such as an SLI against its SLO → stat panel; sparkline when trend context matters.
+- **Other values against a target or a limit** → Bar gauge. Gauge, the radial one, only for a single value.
 - **Relationships between two metrics** → scatter (XY chart).
+- **Values over an ascending numeric x-axis that is not time** → Trend.
 - **Tabular detail** → table with sparkline cells for per-row trends.
-- **Status across many entities** → state timeline or status history. Pair colored cells with text or icons.
+- **Status over time** → state timeline for state changes, status history for periodic samples. Pair colored cells with
+  text or icons.
+- **Logs, traces, profiles, map data, node and edge data** → the panel built for it: Logs, Traces, Flame graph, Geomap,
+  Node graph.
+- **OHLC prices** → Candlestick. **Any other content** → the panel catalog of the `dashboards` skill, such as Canvas,
+  Text, or News.
 
 **Pie rule:** if you must, ≤ 5 segments, parts-of-a-whole framing, meaningful total. Otherwise bar chart.
 

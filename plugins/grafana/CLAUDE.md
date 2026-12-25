@@ -18,7 +18,8 @@ data visualization discipline.
 ## Skill Dependencies
 
 - `metricsql` documents only what PromQL does not — shared fundamentals stay in `promql`
-- `dashboards` owns panel mechanics; `dataviz` owns why a visualization works
+- `dashboards` → `dataviz` — hard: `dataviz` owns which visualization fits the data. `dashboards` owns the panel
+  mechanics and the `type` IDs, and holds no selection rule
 - `alerting` owns alert semantics; `provisioning` owns how alerting resources are delivered
 
 ## Plugin Scope
