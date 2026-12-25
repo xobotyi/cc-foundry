@@ -306,7 +306,8 @@ property hooks.
 
 ## Attributes
 
-PHPUnit 11 uses PHP 8 attributes exclusively. All attributes are in the `PHPUnit\Framework\Attributes` namespace.
+Write test metadata as PHP 8 attributes. PHPUnit 11 deprecates metadata in doc-comments, and PHPUnit 12 removes it. All
+attributes are in the `PHPUnit\Framework\Attributes` namespace.
 
 ### Test Metadata
 
