@@ -65,8 +65,11 @@ work surgically with `jq`. Full recipe catalog: `json-surgery.md`.
    jq -r '(.panels[], .panels[].panels[]?) | [.id, .type, .title] | @tsv' dash.json
    ```
 
+   The path is for plain Classic JSON. In a Kubernetes-style file, start at `.spec` for a Classic dashboard, and map
+   `.spec.elements` for a V2 dashboard (V2 recipes in `json-surgery.md`).
+
 2. **Edit surgically.** Single field → targeted jq mutation on the selected path. Substantial panel work → extract the
-   panel to a small file, edit that, splice it back. Select panels by `.id`, never by title.
+   panel to a small file, edit that, splice it back. Select panels by `.id`, or V2 elements by key, never by title.
 
 3. **Validate.** `jq empty` for syntax, then a semantic diff against the pre-edit copy
    (`diff <(jq -S . before) <(jq -S . after)`) — it must show exactly the intended change and nothing else.
@@ -80,8 +83,8 @@ the `mcp-grafana` MCP tools provide summary/property/patch access without full J
 
 Six top-level concerns:
 
-- **Identity** — `uid` (stable; externalize references via this), `title`, `tags`, `version`, `schemaVersion`. Never
-  hand-edit `schemaVersion` or `version`.
+- **Identity** — `uid` (stable; externalize references via this; `metadata.name` in a Kubernetes-style file), `title`,
+  `tags`, `version`, `schemaVersion`. Never hand-edit `schemaVersion` or `version`.
 - **Time** — `time.from`/`time.to`, `timezone`, `refresh`, `timepicker` (refresh intervals + quick ranges).
 - **`templating.list`** — template variables. Array order = render order left-to-right.
 - **`annotations.list`** — annotation queries. Built-in `-- Grafana --` query is always present.
@@ -301,9 +304,10 @@ When **reviewing** dashboards:
 ## Critical rules
 
 - **Never read or rewrite a whole dashboard file.** Map with jq, mutate the selected path or splice an extracted panel,
-  then verify with a semantic diff. Use `(.panels[], .panels[].panels[]?)` to cover collapsed-row panels.
+  then verify with a semantic diff. In Classic JSON, use `(.panels[], .panels[].panels[]?)` to cover collapsed-row
+  panels.
 - **`uid` is the durable handle.** Externalize all cross-system references (provisioning, links, scripts) via `uid`,
-  never `id` or `title`.
+  never `id` or `title`. A Kubernetes-style file holds the UID in `metadata.name`.
 - **Never hand-edit `schemaVersion` or `version`.** Grafana manages both.
 - **Set units explicitly on every numeric field that displays values.** No units = no scaling = misleading axes.
 - **Wrap counters in `rate()` / `increase()` at the query level** before transformations. Raw counters through `Reduce`

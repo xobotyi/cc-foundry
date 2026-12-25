@@ -38,6 +38,10 @@ Valid as a query, as an assignment target, and inside `del()`. All recipes below
 
 Never read a dashboard file to "see what's in it" — ask jq.
 
+The recipes up to the V2 section are for plain Classic JSON. In a Kubernetes-style file with a Classic dashboard, run a
+read as `.spec | <filter>` and an edit as `.spec |= (<filter>)`. For the overview, run
+`(.spec + {uid: .metadata.name}) | <filter>`, because the UID is outside `.spec`.
+
 Structure overview — counts and identity in one shot:
 
 ```bash
