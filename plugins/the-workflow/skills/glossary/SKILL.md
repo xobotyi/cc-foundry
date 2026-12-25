@@ -285,7 +285,6 @@ mechanism**, not an error path — atomic-job re-releases enforce the per-job de
 the bucket open.
 **Avoid:** Retry (implies error recovery — the most common and most damaging misnomer here); Requeue (suggests a
 separate queue when it's the same tube).
-```
 ````
 
 Notice what is **not** in this fragment: `MultiClient`, `EventSampler`, `BeanstalkJobDelay`, `Workbench`. They are
