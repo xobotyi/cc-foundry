@@ -207,7 +207,7 @@ Default SDK sampler: `ParentBased(root=AlwaysOn)`.
 
 ### Tail Sampling
 
-Decision after all spans in a trace complete. Requires collector infrastructure.
+Decision on the spans that the collector received before the decision wait ends. Requires collector infrastructure.
 
 - All services export at 100%
 - OTel Collector with tail sampling processor buffers spans by trace ID

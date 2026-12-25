@@ -52,23 +52,29 @@ ParentBased(
 
 ### Head Sampling Trade-offs
 
-| Advantage                                     | Disadvantage                               |
-| --------------------------------------------- | ------------------------------------------ |
-| Simple to configure                           | Cannot inspect full trace before deciding  |
-| Low overhead                                  | Cannot ensure all error traces are sampled |
-| Deterministic (same trace ID = same decision) | Cannot sample based on latency             |
-| Works at any point in pipeline                | Fixed rate, not adaptive                   |
+**Advantages:**
+
+- Simple to configure
+- Low overhead
+- Deterministic with `TraceIdRatioBased`: the same trace ID gives the same decision
+
+**Disadvantages:**
+
+- Cannot inspect full trace before deciding
+- Cannot ensure all error traces are sampled
+- Cannot sample based on latency
+- A `TraceIdRatioBased` ratio is fixed, not adaptive
 
 ## Tail Sampling
 
-Decision made after all (or most) spans in a trace have completed. Requires collecting all spans before deciding.
+Decision made on the spans of a trace that the collector received before `decision_wait` ends.
 
 ### How It Works
 
 1. All services export spans at 100% (or use `AlwaysOn` sampler)
 2. An OpenTelemetry Collector with tail sampling processor collects spans
-3. The processor buffers spans by trace ID, waits for completion
-4. Sampling policies evaluate complete traces and decide keep/drop
+3. The processor buffers spans by trace ID until `decision_wait` ends
+4. Sampling policies evaluate the buffered spans and decide keep/drop
 
 ### Common Tail Sampling Policies
 
@@ -110,12 +116,20 @@ that routes by trace ID.
 
 ### Tail Sampling Trade-offs
 
-| Advantage                             | Disadvantage                                   |
-| ------------------------------------- | ---------------------------------------------- |
-| Full trace visibility before deciding | Requires buffering all spans (memory)          |
-| Can keep all error/slow traces        | Needs collector infrastructure                 |
-| Adaptive to actual trace content      | Adds latency before export                     |
-| Sophisticated filtering               | Scaling requires trace-ID-aware load balancing |
+**Advantages:**
+
+- Sees the spans of a trace that arrive before `decision_wait` ends, not only the first span
+- Can keep the traces in which it sees an error or a high latency
+- Adaptive to actual trace content
+- Sophisticated filtering
+
+**Disadvantages:**
+
+- Requires buffering all spans (memory)
+- Needs collector infrastructure
+- Adds latency before export
+- A late span or a full buffer can make the decision miss an error
+- Scaling requires trace-ID-aware load balancing
 
 ## Combined Head + Tail Sampling
 
