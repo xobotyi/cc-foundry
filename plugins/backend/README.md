@@ -19,9 +19,9 @@ reinvents logging strategy, metric naming, and instrumentation patterns from scr
 
 ## The Solution
 
-Provides skills that encode conventions for building observable services. The `observability` skill covers the three
-pillars at a high level; technology-specific skills (`prometheus`, `statsd`, `otel-tracing`) cover tooling conventions.
-Focuses on platform-level concerns that apply across languages.
+Provides skills that encode conventions for building observable services. The `observability` skill covers which signal
+to use, what to measure, logging, and correlation; technology-specific skills (`prometheus`, `statsd`, `otel-tracing`)
+cover how each tool's metrics and spans are written. Focuses on platform-level concerns that apply across languages.
 
 ## Installation
 
@@ -39,8 +39,9 @@ new service must report, or linking logs, metrics, and traces.
 
 ### prometheus
 
-Prometheus instrumentation: metric types, naming conventions, labels, cardinality management, PromQL, alerting rules,
-and exporter patterns. **Use when:** instrumenting code with Prometheus metrics or writing PromQL queries.
+Prometheus instrumentation: metric types, naming conventions, labels, cardinality management, and exporter patterns.
+**Use when:** instrumenting code with Prometheus metrics or building an exporter. For PromQL queries and Prometheus rule
+files, install the `grafana` plugin and use its `promql` skill.
 
 ### statsd
 
@@ -54,6 +55,7 @@ conventions. **Use when:** adding distributed tracing, configuring OTel SDKs, or
 
 ## Related Plugins
 
+- **grafana** — The consuming side: PromQL queries, Prometheus rule files, Grafana alerting, dashboards
 - **golang** — Go language discipline
 - **javascript** — JavaScript and TypeScript language discipline
 - **the-coder** — Language-agnostic coding discipline (discovery, planning, verification)
