@@ -1,10 +1,10 @@
 ---
 name: promql
 description: >-
-  PromQL query writing: selectors, operators, vector matching, functions, aggregations, histograms, subqueries,
-  recording rules, alerting rules, and query optimization. Invoke whenever task involves any interaction with PromQL —
-  writing, debugging, optimizing, reviewing, or explaining Prometheus queries for dashboards, alerts, recording rules,
-  or ad-hoc exploration.
+  PromQL queries and Prometheus rule files: selectors, operators, vector matching, functions, aggregations, histograms,
+  subqueries, recording rules, alerting rules, and query optimization. Invoke whenever task involves PromQL or a
+  Prometheus rule file — writing, debugging, optimizing, reviewing, or explaining Prometheus queries for dashboards,
+  alerts, recording rules, or ad-hoc exploration.
 ---
 
 # PromQL
@@ -423,7 +423,7 @@ Recording rule examples and ratio aggregation patterns: [`${CLAUDE_SKILL_DIR}/re
     severity: page
   annotations:
     summary: "High error rate on {{ $labels.job }}"
-    description: "Error ratio is {{ $value | humanizePercentage }} for {{ $labels.job }}"
+    description: "Error ratio is {{ $value | humanizePercentage }} for {{ $labels.job }} (threshold: 5%)"
     runbook_url: "https://wiki.example.com/runbooks/{{ $labels.job }}"
 ```
 
@@ -461,7 +461,8 @@ Full alerting best practices, template variables, anti-patterns:
 - CamelCase alert names; `severity` label for routing.
 - Alert on symptoms at the top of the stack.
 - Set `for:` to filter blips, sized to match the underlying rate window.
-- Use templating for context-rich notifications (`{{ $labels.X }}`, `{{ $value }}`).
+- Use templating for context-rich notifications (`{{ $labels.X }}`, `{{ $value }}`). State the threshold beside the
+  value, and link the dashboard or the runbook.
 
 **Reviewing PromQL:**
 
@@ -473,11 +474,12 @@ Full alerting best practices, template variables, anti-patterns:
 `backend/prometheus` governs instrumentation (metric types, naming, labels, exporters, cardinality). This skill governs
 query writing. When both apply:
 
-- "What metric should I emit" — `backend/prometheus`
+- "What must this service measure" — `backend/observability`
+- "How do I emit this metric" — `backend/prometheus`
 - "How do I query this" — this skill
-- Naming a recording rule output — use `level:metric:operations` here; that becomes the metric name `backend/prometheus`
-  rules then apply to
+- Naming a recording rule output — `level:metric:operations`, from this skill. The `backend/prometheus` naming rules
+  cover instrumented metrics only
 
-`grafana/metricsql` (forthcoming) covers VictoriaMetrics' PromQL superset. MetricsQL extends PromQL with extra functions
-and looser type rules — write standard PromQL when targeting either Prometheus or VictoriaMetrics; reach for
-MetricsQL-only features only when the deployment is VictoriaMetrics and the standard expression is awkward.
+`grafana/metricsql` covers VictoriaMetrics' PromQL superset. MetricsQL extends PromQL with extra functions and looser
+type rules — write standard PromQL when targeting either Prometheus or VictoriaMetrics; reach for MetricsQL-only
+features only when the deployment is VictoriaMetrics and the standard expression is awkward.

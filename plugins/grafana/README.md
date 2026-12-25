@@ -44,8 +44,8 @@ reviewing, or debugging Grafana dashboards.
 ### promql
 
 PromQL query writing: selectors, operators, vector matching, functions, subqueries, recording and alerting rules, native
-histograms, and query optimization. **Use when:** writing or debugging Prometheus queries for dashboards, alerts, or
-recording rules.
+histograms, and query optimization. **Use when:** writing or debugging Prometheus queries for dashboards, or a
+Prometheus rule file.
 
 ### metricsql
 

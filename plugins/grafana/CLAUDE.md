@@ -25,7 +25,7 @@ data visualization discipline.
 
 This plugin owns telemetry consumption — querying, visualizing, alerting on, and provisioning Grafana. The `backend`
 plugin owns the production side: backend produces telemetry, grafana consumes it. `backend/prometheus` covers
-instrumenting code; `grafana/promql` is the authoritative PromQL reference and owns querying.
+instrumenting code; `grafana/promql` owns PromQL and Prometheus rule files.
 
 ## Conventions
 

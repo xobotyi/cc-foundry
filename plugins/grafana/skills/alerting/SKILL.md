@@ -228,8 +228,10 @@ When **reviewing** alerting configuration:
 The **provisioning** skill (sibling) governs how to _deploy_ these resources (file provisioning, HTTP API, Terraform,
 gcx). This skill governs _what_ the resources should contain and _how_ they behave at runtime.
 
-The **prometheus**, **logsql/metricsql** language skills cover the _query expressions_ used inside alert rules. This
-skill covers everything around the query — state, routing, templates.
+The **promql**, **metricsql**, and **logsql** skills cover the _query expressions_ used inside alert rules on
+Prometheus, VictoriaMetrics, and VictoriaLogs. No sibling skill covers Loki's LogQL. This skill covers the rest of a
+Grafana-managed rule: state, routing, templates. For a Prometheus rule file, **promql** also owns the rule fields and
+their templates.
 
 The **dashboards** skill (sibling) covers panel configuration; this skill does not. Link dashboard URLs from alerts via
 the Dashboard UID / Panel ID annotations and the `.DashboardURL` / `.PanelURL` notification template fields.
