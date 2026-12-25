@@ -398,6 +398,9 @@ LSP server.
 ## Integration
 
 The **coding** skill governs workflow (discovery, planning, verification); this skill governs PHP implementation
-choices. The **phpunit** skill governs testing conventions — both are active simultaneously when writing PHP tests.
+choices. When you write or review tests, load the testing skill that matches the test: **pest** for a function-style
+test, **phpunit** for a class-based one (`extends TestCase`). A new test follows the form of the file or the directory
+that it joins. Without such a precedent it takes **pest** when the project requires `pestphp/pest`, and **phpunit**
+otherwise.
 
 **Strict types everywhere. Types on everything. If PHP can check it at compile time, make it do so.**

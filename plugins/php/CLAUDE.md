@@ -7,8 +7,8 @@ intelligence via Intelephense.
 
 - **`php`** — the whole PHP language surface: naming, type declarations, enums, OOP, closures, error handling, PER-CS
   formatting, Composer packaging, and LSP navigation routing
-- **`phpunit`** — PHPUnit 11+ conventions, and the home of shared testing doctrine for this plugin
-- **`pest`** — Pest 4 conventions, as a layer over `phpunit`
+- **`phpunit`** — PHPUnit 11+ conventions for class-based tests, test design included
+- **`pest`** — Pest 4 conventions for function-style tests, test design included
 
 ## LSP Integration
 
@@ -17,11 +17,13 @@ intelligence via Intelephense.
 
 ## Skill Dependencies
 
-- **Testing doctrine has one home — `phpunit`.** `pest` owns Pest's functional API and Pest-only features (`expect()`,
-  datasets, architecture/mutation/type-coverage/browser testing, `Pest.php`) and defers shared testing philosophy, the
-  PHPUnit assertion/double API, coverage attributes, and `phpunit.xml` internals to `phpunit`
-- **Which testing skill governs a project:** a `Pest.php`, `pestphp/pest` in `composer.json`, or function-style tests →
-  `pest`; class-based tests (`extends TestCase`) → `phpunit`
+- **`pest` and `phpunit` each state their own test-design rules** (isolation, one act per test, when to mock). A Pest
+  session loads `pest` alone, so a rule that `pest` only points at does not reach it. Change a test-design rule in both
+- **`pest` defers only PHPUnit's own surface to `phpunit`**: the assertion and test-double API, coverage attributes, and
+  `phpunit.xml` settings
+- **Which testing skill governs a test:** a function-style test → `pest`; a class-based test (`extends TestCase`) →
+  `phpunit`, also in a project that has Pest. A new test follows the form of the tests that it joins; only without such
+  a precedent does an installed Pest decide
 
 ## Plugin Scope
 

@@ -35,8 +35,7 @@ handling), modern features (pipe operator, property hooks, asymmetric visibility
 structure (Composer, PSR-4, PER-CS formatting), and LSP-first code navigation rules. The `phpunit` skill covers PHPUnit
 testing conventions (test structure, data providers, assertions, mocking/stubs, attributes, configuration). The `pest`
 skill covers the Pest framework — function-style tests, the `expect()` API, datasets, and architecture/mutation/
-type-coverage/browser testing — as a layer over `phpunit`. All three skills include reference guides for extended
-patterns.
+type-coverage/browser testing. All three skills include reference guides for extended patterns.
 
 The bundled Intelephense LSP configuration enables semantic code intelligence — go to definition, find references, hover
 for type info, workspace symbol search — directly in Claude Code for `.php` files.
@@ -96,8 +95,8 @@ providers), exceptions (`->throws()`, `toThrow()`), filtering/skipping/focus (`s
 with `php`/`security`/`laravel`/`strict` presets), the Pest 4 advanced modes (mutation testing, type coverage, snapshot,
 stress, browser testing), and the `pest` CLI.
 
-Designed as a layer over `phpunit`: it owns Pest's functional API and Pest-only features and defers shared testing
-philosophy, the PHPUnit assertion/double API, coverage attributes, and `phpunit.xml` internals to the `phpunit` skill.
+Works on its own in a Pest project, test design included. The `phpunit` skill joins only for PHPUnit's own surface: its
+assertion and test-double API, coverage attributes, and `phpunit.xml` settings.
 
 **Use when:** writing or reviewing PHP tests with Pest.
 

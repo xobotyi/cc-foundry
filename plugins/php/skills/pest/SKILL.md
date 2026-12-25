@@ -17,9 +17,8 @@ expectation API instead of `$this->assert*`, and first-class architecture, mutat
 `$this` inside a test closure is a PHPUnit `TestCase`, so the full PHPUnit assertion and test-double API stays
 available. All patterns target Pest 4 on PHP 8.5+ (it runs on the PHPUnit 12 engine; its own floor is PHP 8.3).
 
-This skill governs Pest-specific decisions. It does **not** restate universal testing philosophy (test behavior not
-implementation, arrange-act-assert, isolation, mock at boundaries), the PHPUnit assertion/double API, coverage
-attributes, or `phpunit.xml` internals — those live in the **`phpunit`** skill and apply unchanged here.
+This skill governs a Pest suite, test design included. Load the **`phpunit`** skill only for what PHPUnit owns:
+`phpunit.xml` settings, coverage attributes, PHPUnit's own test doubles, or a PHPUnit assertion.
 
 ## References
 
@@ -59,7 +58,11 @@ describe('sum', function () {
 });
 ```
 
-- **One concept per test.** Multiple expectations are fine when they verify one behavior; split independent behaviors.
+- **Test behavior, not implementation.** `arch()` rules are the exception: they test structure on purpose.
+- **One act and one concept per test**, in the order arrange, act, assert. Multiple expectations are fine when they
+  verify one behavior; split independent behaviors.
+- **Isolate every test.** No test relies on implicit order or on state that another test left; `--parallel` can expose
+  the tests that do. Declare a real prerequisite with `->depends()`.
 - **No test classes.** Don't write `extends TestCase` in a Pest suite — that is the `phpunit` skill's paradigm.
 - Helper logic becomes a plain function (in the test file, `tests/Helpers.php`, or `tests/Helpers/`), not a protected
   method. Call `test()` inside a helper to reach the instance otherwise available as `$this`.
@@ -191,9 +194,10 @@ it('does not call the API on a dry run', function () {
 
 - `Mockery::mock(Class::class)` then `->shouldReceive('method')` with `->with(...)`, `->andReturn(...)`,
   `->andThrow(...)`, and count expectations (`->once()`, `->times(3)`, `->atLeast()->times(n)`).
-- **Stub vs mock, mock-at-boundaries, don't-mock-what-you-own** — the doctrine lives in the **`phpunit`** skill's
-  mocking section. Apply it here; default to stubbing returns and only verify interactions when the side effect is the
-  behavior under test.
+- **Stub by default.** Verify an interaction only when the side effect is the behavior under test.
+- **Mock at boundaries** — external services, databases, filesystems, clocks — never internal functions.
+- **Don't mock what you own** when a fake or an in-memory implementation is available.
+- **Never mock the class under test.** If part of it needs a mock, it has too many responsibilities — split it.
 
 ## Higher-Order Testing
 
@@ -270,11 +274,12 @@ Good: "$this->assertSame(3, $x) → expect($x)->toBe(3)"
 
 ## Integration
 
-- **Which testing skill applies:** if the project uses Pest (a `tests/Pest.php` exists, `pestphp/pest` is in
-  `composer.json`, tests are function-style), this skill governs. If tests are PHPUnit class-based (`extends TestCase`),
-  the `phpunit` skill governs. Don't mix paradigms within one suite; to convert, use Drift (configuration reference).
+- **Which testing skill applies:** this skill governs function-style tests. The `phpunit` skill governs class-based
+  tests (`extends TestCase`), also in a Pest project. A new test follows the form of the file or the directory that it
+  joins; without such a precedent it is a Pest test when the project requires `pestphp/pest`, and a PHPUnit test
+  otherwise. Don't mix paradigms within one suite; to convert, use Drift (configuration reference).
 - The **`php`** skill governs language choices (types, naming, OOP) — including the base `TestCase` and any helpers.
-- The **`the-coder`** skill governs workflow (discovery, planning, verification).
+- The **`coding`** skill governs workflow (discovery, planning, verification).
 
 **Tests are functions. Prefer `expect()` over assertions, `toBe()` over `toEqual()`, and a named dataset over a copied
 test. When in doubt, mock less.**
