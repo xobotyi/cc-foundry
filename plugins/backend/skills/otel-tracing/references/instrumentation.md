@@ -101,7 +101,12 @@ extractedContext = propagator.extract(context, request, getter)
 span = tracer.startSpan("GET /users/{id}",
     kind: SERVER,
     parent: extractedContext,
-    attributes: { "http.request.method": "GET", "url.path": path }
+    attributes: {
+        "http.request.method": "GET",
+        "http.route": "/users/{id}",
+        "url.path": path,
+        "url.scheme": scheme
+    }
 )
 
 // 3. Make span active for nested instrumentation
@@ -115,6 +120,7 @@ try (scope = span.makeCurrent()) {
 } catch (error) {
     span.recordException(error)
     span.setStatus(ERROR, error.message)
+    span.setAttribute("error.type", typeName(error))
     throw error
 } finally {
     span.end()
@@ -127,12 +133,17 @@ try (scope = span.makeCurrent()) {
 // 1. Create client span
 span = tracer.startSpan("GET",
     kind: CLIENT,
-    attributes: { "http.request.method": "GET", "server.address": host }
+    attributes: {
+        "http.request.method": "GET",
+        "url.full": redact(url),  // no credentials, secrets, or PII
+        "server.address": host,
+        "server.port": port
+    }
 )
 
 // 2. Inject context into outgoing request
 try (scope = span.makeCurrent()) {
-    propagator.inject(context, request, setter)
+    propagator.inject(currentContext(), request, setter)
     response = httpClient.send(request)
     span.setAttribute("http.response.status_code", response.status)
     if (response.status >= 500 or (response.status >= 400 and not expectedByCaller(response.status))) {
@@ -142,6 +153,7 @@ try (scope = span.makeCurrent()) {
 } catch (error) {
     span.recordException(error)
     span.setStatus(ERROR, error.message)
+    span.setAttribute("error.type", typeName(error))
     throw error
 } finally {
     span.end()
