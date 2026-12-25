@@ -85,7 +85,7 @@ Thresholds also color:
 - Gauge needle / dial regions
 - Bar gauge segments
 - Geomap markers
-- Table cell text / background (via cell display mode `Color text` / `Color background`)
+- Table cells of the types `Colored text`, `Colored background`, and `Gauge`
 - State timeline regions (for numeric inputs)
 
 ### Supported visualizations
@@ -109,8 +109,8 @@ Each mapping sets: display text, color, icon (canvas only).
 
 ### Table cell rendering
 
-Table panels apply value-mapping colors to text/background only when cell display mode is `Color text` or
-`Color background`. Default mode renders mapped text without color.
+Select the cell type `Colored text` or `Colored background` to show value-mapping colors in a Table panel. The `Auto`
+cell type renders mapped text without color.
 
 ### Supported visualizations
 
