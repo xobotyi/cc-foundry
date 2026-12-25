@@ -17,7 +17,7 @@ Attributes are key-value pairs that annotate a span with metadata about the oper
 
 ### Attribute Best Practices
 
-1. **Use semantic conventions.** `http.request.method`, `db.system`, not custom names. Consistent naming enables
+1. **Use semantic conventions.** `http.request.method`, `db.system.name`, not custom names. Consistent naming enables
    cross-service analysis.
 
 2. **Keep cardinality low.** Attribute values should be from a bounded set. `http.request.method = "GET"` is good;
@@ -28,7 +28,7 @@ Attributes are key-value pairs that annotate a span with metadata about the oper
 
    ```text
    if span.IsRecording() {
-       span.SetAttribute("db.statement", sanitize(query))
+       span.SetAttribute("db.query.text", sanitize(query))
    }
    ```
 
@@ -42,7 +42,7 @@ Attributes are key-value pairs that annotate a span with metadata about the oper
 
 - **HTTP server** — `http.request.method`, `url.path`, `url.scheme`, `http.route`, `http.response.status_code`
 - **HTTP client** — `http.request.method`, `url.full`, `server.address`, `server.port`, `http.response.status_code`
-- **Database** — `db.system`, `db.namespace`, `db.operation.name`, `db.query.text`
+- **Database** — `db.system.name`, `db.namespace`, `db.operation.name`, `db.query.text`
 - **Messaging** — `messaging.system`, `messaging.operation.type`, `messaging.destination.name`
 - **General** — `error.type`, `server.address`, `server.port`, `network.protocol.version`
 
