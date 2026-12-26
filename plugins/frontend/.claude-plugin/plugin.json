@@ -1,7 +1,7 @@
 {
 	"name": "frontend",
 	"version": "1.5.0",
-	"description": "Frontend platform discipline: CSS, Tailwind CSS v4, accessibility, UI design decisions, and browser-specific practices",
+	"description": "Frontend platform discipline: CSS, Tailwind CSS v4, accessibility, UI design decisions, graphic design, and browser-specific practices",
 	"author": {
 		"name": "xobotyi",
 		"email": "xog3@yandex.ru",
@@ -10,5 +10,5 @@
 	"homepage": "https://github.com/xobotyi/cc-foundry/tree/master/plugins/frontend",
 	"repository": "https://github.com/xobotyi/cc-foundry",
 	"license": "MIT",
-	"keywords": ["frontend", "css", "tailwind", "accessibility", "design", "browser", "web"]
+	"keywords": ["frontend", "css", "tailwind", "accessibility", "design", "graphic-design", "svg", "browser", "web"]
 }
