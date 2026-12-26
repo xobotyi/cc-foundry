@@ -113,6 +113,10 @@ finish of what remains.
 - **A count is a plain number.** A tag, pill, badge, or chip earns its container only when the container encodes
   something the bare text cannot.
 - **One element leads the view.** Keep everything around it quiet.
+- **When people miss an element, quiet its rivals before you raise it.** List everything in the same view that is as
+  loud as the element or louder — banners, colored tags, filled buttons, large type — and bring down what does not need
+  its rank. The lead of the view and what the user needs for the task keep theirs. Then raise the element itself as far
+  as it still needs. Name each change in the report.
 - **Add no control or text nobody asked for.** No presets, clear buttons, or status lines beyond the request. Text a
   state requires — an error, a required-field legend — is not an extra.
 
