@@ -187,7 +187,8 @@ for I/O), with `rust-testing` for tests. [Read more](plugins/rust/)
 ### frontend
 
 `css`, `tailwindcss` (v4), `react`, `vue`, `svelte` (Svelte 5), and `accessibility` (WCAG 2.2), plus `frontend-design`
-for which visible choice to make and how to verify the render across widths and states. [Read more](plugins/frontend/)
+for which visible choice to make and how to verify the render across widths and states, and `graphic-design` for what a
+poster, slide, infographic, illustration, or logo says and what leads in it. [Read more](plugins/frontend/)
 
 ### backend
 

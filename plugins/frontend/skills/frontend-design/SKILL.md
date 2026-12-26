@@ -207,7 +207,9 @@ being common.
 
 `css` and `tailwindcss` govern how styles and tokens are written, including when a one-off value is acceptable; this
 skill governs which values they hold and whether the page shows them. `accessibility` governs contrast, focus, and
-motion conformance, and wins where the two meet. The framework skills govern component code. Prose for readers —
-documentation, articles, release notes — belongs to `the-writer`'s `humanize`; interface copy stays here.
+motion conformance, and wins where the two meet. The framework skills govern component code. `graphic-design` decides
+the idea, the emphasis, and the cuts of a composition; this skill wins on the existing design, the controls, the states,
+and the copy. Prose for readers — documentation, articles, release notes — belongs to `the-writer`'s `humanize`;
+interface copy stays here.
 
 **Find what decides, decide what is left, and look at the page.**

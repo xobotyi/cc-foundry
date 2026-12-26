@@ -15,6 +15,8 @@ Frontend platform discipline: CSS, accessibility, framework conventions, and bro
   conditional depth:
   - `references/converged-defaults.md` — the dated catalogue of stock looks, report counts, cleared patterns, remedies
   - `references/render-checks.md` — thresholds with their sources, and the folk rules no source supports
+- **`graphic-design`** — what a graphic says, what leads in it, and what goes, in any medium: posters, slides,
+  infographics, illustrations, logos, diagrams, and the composition of a page
 
 ## Skill Dependencies
 
@@ -22,6 +24,9 @@ Frontend platform discipline: CSS, accessibility, framework conventions, and bro
 - `frontend-design` names `css`, `tailwindcss`, and `accessibility` as boundaries with no invoke pointer — the soft tier
   of [ADR 1.3](/design-docs/adr/1.3-skill-dependencies.md). `frontend-design` decides which value; they govern how it is
   written and whether it conforms
+- `graphic-design` and `frontend-design` name each other as soft boundaries. On a page both load: `graphic-design`
+  decides the idea, the emphasis, and the cuts, and `frontend-design` wins on the existing design, controls, states, and
+  copy
 
 ## Plugin Scope
 
@@ -32,6 +37,20 @@ Frontend platform discipline: CSS, accessibility, framework conventions, and bro
   to `the-writer`
 
 ## Conventions
+
+**Authoring `graphic-design`:**
+
+- **A rule enters the body when runs without the skill fail at it**, never because a source teaches it. Type choice,
+  margins, color roles, labels beside what they describe, and a look at the render stay out: models do them unprompted
+- **Measure a change with blind pairs**: the old and the new version on the same briefs, and a judge that knows neither
+  the arm nor the purpose. Runs without the skill show only whether the skill as a whole earns its place. A comparison
+  with visible labels misleads its reader
+- **Test on the models that make graphics**, Opus and GPT-6 Astra. The two fail differently: without the order to write
+  the five pictures in the reply, Astra does not reliably show alternatives, so that wording stays
+- **The body assumes no medium.** A rule that holds only for web pages belongs to `frontend-design`
+- The method comes from six videos by the illustrator Naka (`https://www.youtube.com/@callmenaka`), restated for
+  graphics of every kind. No frame and no quotation from them ships. Their practice is not followed on text contrast,
+  where they accept lettering that is hard to read
 
 **Authoring `frontend-design`:**
 

@@ -8,7 +8,7 @@
 </div>
 
 CSS, accessibility, and React, Vue, or Svelte code that follows the browser's rules, with each visible design choice
-made on purpose.
+made on purpose, and graphics that say one thing clearly.
 
 ## The Problem
 
@@ -77,6 +77,15 @@ reads as generic or templated.
 Anthropic publishes a skill with the same name. With both plugins installed they appear as `frontend:frontend-design`
 and `frontend-design:frontend-design`, and both match the same requests. They differ on product screens: Anthropic's
 asks for a distinctive identity on every brief, and this one puts the existing design and familiar conventions first.
+
+### graphic-design
+
+What a graphic says, what leads in it, and what can go. Without it, a model tends to draw the first idea that a brief
+suggests and to give every part the same weight. The skill makes it settle on one statement, compare five ideas where a
+picture is needed, let one part lead, and cut what tells the viewer nothing. It works in any medium and prescribes no
+style. **Use when:** making, judging, or repairing a poster, slide, infographic, illustration, logo, icon, cover, SVG
+diagram, or the composition of a page. The method draws on the videos of the illustrator
+[Naka](https://www.youtube.com/@callmenaka).
 
 ## Related Plugins
 
