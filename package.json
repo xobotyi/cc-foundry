@@ -26,8 +26,8 @@
 		"@types/fs-extra": "^11.0.4",
 		"@types/node": "^26.6.12",
 		"@types/turndown": "^5.0.6",
-		"@ver0/oxlint-config": "^2.0.4",
-		"rumdl": "0.4.4",
+		"@ver0/oxlint-config": "^2.0.5",
+		"rumdl": "0.4.5",
 		"typescript": "^7.1.2",
 		"vite-plus": "^1.12.0"
 	},
