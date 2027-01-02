@@ -50,7 +50,7 @@ __metadata:
     consola: "npm:^3.4.2"
     fs-extra: "npm:^11.4.1"
     linkedom: "npm:^0.18.15"
-    rumdl: "npm:0.4.5"
+    rumdl: "npm:0.5.0"
     turndown: "npm:^7.2.5"
     typescript: "npm:^7.1.2"
     vite-plus: "npm:^1.12.0"
@@ -391,51 +391,51 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rumdl/cli-darwin-arm64@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@rumdl/cli-darwin-arm64@npm:0.4.5"
+"@rumdl/cli-darwin-arm64@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@rumdl/cli-darwin-arm64@npm:0.5.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@rumdl/cli-darwin-x64@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@rumdl/cli-darwin-x64@npm:0.4.5"
+"@rumdl/cli-darwin-x64@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@rumdl/cli-darwin-x64@npm:0.5.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-arm64-musl@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@rumdl/cli-linux-arm64-musl@npm:0.4.5"
+"@rumdl/cli-linux-arm64-musl@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@rumdl/cli-linux-arm64-musl@npm:0.5.0"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-arm64@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@rumdl/cli-linux-arm64@npm:0.4.5"
+"@rumdl/cli-linux-arm64@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@rumdl/cli-linux-arm64@npm:0.5.0"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-x64-musl@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@rumdl/cli-linux-x64-musl@npm:0.4.5"
+"@rumdl/cli-linux-x64-musl@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@rumdl/cli-linux-x64-musl@npm:0.5.0"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@rumdl/cli-linux-x64@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@rumdl/cli-linux-x64@npm:0.4.5"
+"@rumdl/cli-linux-x64@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@rumdl/cli-linux-x64@npm:0.5.0"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rumdl/cli-win32-x64@npm:0.4.5":
-  version: 0.4.5
-  resolution: "@rumdl/cli-win32-x64@npm:0.4.5"
+"@rumdl/cli-win32-x64@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@rumdl/cli-win32-x64@npm:0.5.0"
   conditions: os=win32 & (cpu=x64 | cpu=arm64)
   languageName: node
   linkType: hard
@@ -1044,9 +1044,9 @@ __metadata:
   linkType: hard
 
 "cssomnom@npm:^0.1.11":
-  version: 0.1.12
-  resolution: "cssomnom@npm:0.1.12"
-  checksum: 10c0/497e1db16b51f77b6cc5f527ddfed00e19a77fc73b01acdaaf904697def4c61a3d379784bff551d840e900333955d0696def2a5e7035a214671d7ae465deda1d
+  version: 0.1.13
+  resolution: "cssomnom@npm:0.1.13"
+  checksum: 10c0/0281c97c2163d8232772a92df066ff7f81a2c38f1902b0fb08a1c3056c749fb4ae4f5abd17d3fa3cd0de48466d28a66270eecb8813e4db4fcf0ee13c06346cb5
   languageName: node
   linkType: hard
 
@@ -1462,11 +1462,11 @@ __metadata:
   linkType: hard
 
 "magic-string@npm:^1.4.5":
-  version: 1.5.3
-  resolution: "magic-string@npm:1.5.3"
+  version: 1.5.4
+  resolution: "magic-string@npm:1.5.4"
   dependencies:
     "@jridgewell/sourcemap-codec": "npm:^1.6.0"
-  checksum: 10c0/7c43a8fdd2c94741d97819e4b314b0062b797e232fffa0b899125609f56e969c6644980ad086838f581f2bafa7b87b601dac92978b1f78513febf782de5effe5
+  checksum: 10c0/101e899f3e872f0e3e85e8544106e4bc7630726ea21e76f7d221e3e4eb54655b31af71d1a9bdc673c745dbde8a70040823317acd7158a8a9b937e8a982f3a156
   languageName: node
   linkType: hard
 
@@ -1760,17 +1760,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rumdl@npm:0.4.5":
-  version: 0.4.5
-  resolution: "rumdl@npm:0.4.5"
+"rumdl@npm:0.5.0":
+  version: 0.5.0
+  resolution: "rumdl@npm:0.5.0"
   dependencies:
-    "@rumdl/cli-darwin-arm64": "npm:0.4.5"
-    "@rumdl/cli-darwin-x64": "npm:0.4.5"
-    "@rumdl/cli-linux-arm64": "npm:0.4.5"
-    "@rumdl/cli-linux-arm64-musl": "npm:0.4.5"
-    "@rumdl/cli-linux-x64": "npm:0.4.5"
-    "@rumdl/cli-linux-x64-musl": "npm:0.4.5"
-    "@rumdl/cli-win32-x64": "npm:0.4.5"
+    "@rumdl/cli-darwin-arm64": "npm:0.5.0"
+    "@rumdl/cli-darwin-x64": "npm:0.5.0"
+    "@rumdl/cli-linux-arm64": "npm:0.5.0"
+    "@rumdl/cli-linux-arm64-musl": "npm:0.5.0"
+    "@rumdl/cli-linux-x64": "npm:0.5.0"
+    "@rumdl/cli-linux-x64-musl": "npm:0.5.0"
+    "@rumdl/cli-win32-x64": "npm:0.5.0"
   dependenciesMeta:
     "@rumdl/cli-darwin-arm64":
       optional: true
@@ -1788,7 +1788,7 @@ __metadata:
       optional: true
   bin:
     rumdl: bin/rumdl
-  checksum: 10c0/a19b93bdee3dfef197e1d5f9c1a25820899ca1dae767ec958879112c70194a3c6db401fbd14448ec7cf130a7ac1bae3afa4b44ea30f3518d47e8d1ab1fbc87ba
+  checksum: 10c0/06a9719601c49424bc525f01b971f73f596eb3302c9dce01b1035da414b3d58a8012e8d9342b79899721259d16a757542b45b536e96c3c6c35e4947107f25950
   languageName: node
   linkType: hard
 
@@ -1827,9 +1827,9 @@ __metadata:
   linkType: hard
 
 "tar@npm:^8.0.2":
-  version: 8.2.3
-  resolution: "tar@npm:8.2.3"
-  checksum: 10c0/a77d440c82e2bca987b5213d13d93cf631f8b907fc96acdc304d8ff0edb195ab37f042c891bd45f7fe9ce82c692c8ee04f2c7bdb9f370d47e70fbe827a3cc2aa
+  version: 8.2.4
+  resolution: "tar@npm:8.2.4"
+  checksum: 10c0/4b5a94435b661e0f84e56712d53c89bd8d15d6c51f39d92095a41a8a67c6f59c95402ecce1c9089b6976b749fd5216b2d633c43b46770a39c423e6e8a37840da
   languageName: node
   linkType: hard
 
